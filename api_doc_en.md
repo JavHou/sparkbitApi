@@ -1,1581 +1,1569 @@
-#  sparkbit-official-API-docs
+# OpenAPI
 
-#### Official Documentation for the Exchange APIs and Streams
-- [Introduction](#Introduction)
-- [Getting Started](#startToUse)
-- [Encrypted Verification of API](#a1)
-    - [Generate an API Key](#a2)
-    - [Initiate a Request](#a3)
-    - [Signature](#a4)
-    - Select timestamp
-    - [Request Process](#a6)
-        - [Request](#a7)
-        - [Pagination](#a8)
-    - [Standards and Specification](#a9)
-        - [Timestamp](#b1)
-        - [For example](#b2)
-        - [Numbers](#b3)
-        - [Rate Limits REST API](#b4)
-- [Spot API Reference](#b5)
-  - [open-api](#b6) ([Api Demo](https://github.com/sparkbit666/sparkbitApi/blob/main/demo.txt))
-    -   [Balance of the assets](#1)
-    -	[Acquire full delegation](#2)
-    -	[Obtain all transaction records](#3)
-    -	[Cancellation of the order](#4)
-    -	[Cancellation of all orders of attorney according to currency pair](#5)
-    -	[Create order](#6)
-    -	[Get all trading pairs quotations on the market](#7)
-    -	[Getting K-line data](#8)
-    -	[Get the current market quotations](#9)
-    -	[Acquisition of Trading Records](#10)
-    -	[Get the latest transaction price of each pair of currencies](#11)
-    -	[Search the depth of buying and selling](#12)
-    -	[Place orders in batches and withdraw designated orders in batches(No recommendation, recommend v2)](#13)
-    -	[Place orders in batches and withdraw designated orders in batches - V2](#27)
-    -	[Get the current delegation](#14)
-    -	[Obtain order details](#15)
-    -	[All Transaction Pairs and Accuracy Supported by Query System](#17)
-    -	[Get user assets and recharge records](#18)
-  - [ws-api](#b7) ([Java-Demo](#ws-api-java))
-    -   [Subscription - K Line Market](#19)
-    -   [Subscription - market quotations in the last 24 hours](#20)
-    -   [Subscription - Deep Port (High Frequency)](#21)
-    -   [Subscription - Deep Port](#22)
-    -   [Subscription-Real-time Transaction Information](#23)
-    -   [Request-K Line History Data](#24)
-    -   [Request-transaction history data](#25)
-    -   [Request - 24 Market Data on Home Page](#26)
----
+This is the current specification for the public OpenAPI. It replaces the previous GitBook edition. Behavior below follows the services that are running now.
 
+Hosts:
 
-# <span id="Introduction">Introduction</span>
+| Product | Base URL |
+|---|---|
+| Spot | `https://openapi.sparkbit.io` |
+| Futures | `https://futuresopenapi.sparkbit.io` |
+| Market WebSocket | `wss://ws.sparkbit.io/kline-api/ws` |
 
-Welcome to [sparkbit](https://www.sparkbit.io/index) API document for developers.
+## Basic information
 
-This file provides the related API application introduction. Open-API includes the port to acquire balance, all orders ,and all transaction record. Ws-API response for the port of K line functions.
+- Responses are JSON objects or arrays.
+- Timestamps are Unix time in milliseconds.
+- Send `Content-Type: application/json`.
+- GET parameters go in the query string. POST parameters go in the raw JSON body.
+- Parameters may be sent in any order. The signature string must use the same query string and the same raw body that are sent on the wire.
+- On failure, `code` is a string, for example `"-1121"`.
+- Successful order placement and cancellation usually return the business fields directly, without a wrapping `code`.
+- Authentication and rate-limit failures are returned with HTTP 200. Read the JSON `code`. Do not rely on HTTP 429, 410, or 418.
 
----
+Signed endpoints use these headers:
 
-# <span id="startToUse">Getting Started</span>
-REST, a.k.a Respresntational State Transfer, is an architectural style that defines a set of constraints and properties based on HTTP. REST is known for its clear structure, readability, standardization and scalability. Its advantages are as follows:
+| Header | Description |
+|---|---|
+| `X-CH-APIKEY` | API key. Case sensitive. |
+| `X-CH-SIGN` | HMAC SHA256 signature, lowercase hex. |
+| `X-CH-TS` | Unix timestamp in milliseconds. |
 
-- Each URL represents one web resource in RESTful architecture.
-- Acting as a representation of resources between client and server.
-- Client is enabled to operate server-side resources with 4 HTTP requests - representational state transfer.
+The signed payload is the concatenation:
 
-Developers are recommended to use REST API to proceed spot trading and withdrawals.
-
----
-
-
-# <span id="a1">Encrypted Verification of API</span>
-
-## <span id="a2">Generate an API Key</span>
-
-Before signing any request, you must generate an API key via [Exchange’s official website ](https://www.sparkbit.io/index)【User Center】-【API】. After generating the key, there are three things you must bear in mind:
-
-- API Key
-
-- Secret Key
-
-
-API Key and Secret are randomly generated and provided, Passphrase is set by user.
-## <span id="a3">Initiate a Request</span>
-All REST requests must include the following headings:
-
-- ACCESS-KEY API Key as a string.
-- ACCESS-SIGN uses base64-encoded signatures (see Signed Messages).
-- ACCESS-TIMESTAMP is the timestamp of your request.header MUST be number of seconds since Unix Epoch in UTC. Decimal values are allowed.
-- All requests should contain content like application/x-www-form-urlencoded and be valid JSON.
-
-## <span id="a4">Signature</span>
-Generate a string to be signed
-    -   [open-api Demo](https://github.com/sparkbit666/sparkbitApi/blob/main/demo.txt)
-
-1、Sort the parameters in ascending order of their parameter names in lexicographic order
-
-2、Traversing the sorted dictionary, splicing all parameters together in "keyvalue" format (non-null parameters)
-
-3、Use MD5 to treat signature strings
-
-**For example:**
-
-api_key = 1234567
-
-time = 12312312312137
-
-secret_key = 789654
-
-sign=md5(api_key1234567time12312312312137789654)
-
-
-## <span id="a6">Request Process</span>
-
-The root URL for REST access：``` https://openapi.sparkbit.io ```
-
-###  <span id="a7">Request</span>
-All requests are based on Https protocol, contentType in the request header must be uniformly set as: ‘application/x-www-form-urlencoded’.
-
-**Request Process Descriptions**
-
-1、Request parameter: parameter encapsulation based on the port request.
-
-2、Submitting request parameter: submit the encapsulated parameter request to the server via POST/GET/PUT/DELETE or other methods.
-
-3、Server response: the server will first perform a security validation, then send back the requested data to the client in JSON format.
-
-4、Data processing: processing server response data.
-
-**Success**
-
-HTTP status code 200 indicates a successful response and may contain content. If the response contains content, it will appear in the corresponding returned content.
-
-**Common Error Code**
-
-- 400 Bad Request – Invalid request format
-
-- 401 Unauthorized – Invalid API Key
-
-- 403 Forbidden – You do not have access to the requested resource
-
-- 404 Not Found
-
-- 429 Too Many Requests
-
-- 500 Internal Server Error
-
-We had a problem with our server
-
-###  <span  id="a8">Pagination</span>
-
-All REST requests that return datasets use cursor-based pagination.
-
-Cursor-based pagination allows results to be obtained before and after the current page of the result and is well suited for real-time data. The subsequent requests can specify the direction of the requested data based on the current returned results, before and/or after it. The before and after cursors can be used by the response headers CB-BEFORE and CB-AFTER.
-
-**For example:**
-
-```GET /orders?before=2&limit=30```
-
-
-## <span id="a9">Standards and Specification</span>
-
-### <span id="b1">Timestamp</span> 
-Unless otherwise specified, all timestamps in APIs are returned in microseconds.
-
-The ACCESS-TIMESTAMP header must be the number of seconds since UTC's time Unix Epoch. Decimal values are allowed. Your timestamp must be within 30 seconds of the API service time, otherwise your request will be considered expired and rejected. If you think there is a large time difference between your server and the API server, then we recommend that you use the time point to check the API server time.
-
-###  <span id="b2">For example</span> 
-1524801032573
-
-###  <span id="b3">Numbers</span> 
-In order to maintain the accuracy of cross-platform, decimal numbers are returned as strings. We suggest that you might be better to convert the number to string when issuing the request to avoid truncation and precision errors. Integers (such as transaction number and sequence) do not need quotation marks.
-
-###  <span id="b4">Rate Limits</span>  
-When a rate limit is exceeded, a status of 429 Too Many Requests will be returned.
-
-REST API
-
-- Public interface: We limit the invocation of public interface via IP: up to 6 requests every 2s.
-
-- Private interface: We limit the invocation of private interface via user ID: up to 6 requests every 2s.
-
-- Special restrictions on specified interfaces are specified.
-
----
-
-# <span id="b5"> API Reference</span>
-
-##  <span id="b6">open-api</span>
-
-### <span id="1">Balance of assets</span>
-
-1. Interface address: /open/api/user/account
-2. Interface specification: (get request)Balance of the assets
-
-
-|parameter|	Fill in type|	Explain|
-|--------|--------|--------|
-|api_key|	Must fill|	api_key|
-|time|	Must fill|	time stamp|
-|sign|	Must fill|	autograph|
-
-Return value:
-
-|field|	Example|	explain|
-|--------|--------|--------|
-|code|	0|	 |
-|msg|	"suc"|	code>0fail|
-|data|	{<br>"total_asset":432323.23,<br>"coin_list":[<br>{"coin":"btc","normal":32323.233,"locked":32323.233,"btcValuatin":112.33},<br>{"coin":"ltc","normal":32323.233,"locked":32323.233,"btcValuatin":112.33},<br>{"coin":"bch","normal":32323.233,"locked":32323.233,"btcValuatin":112.33},<br>]<br>}<br>|total_asset:total assets<br>normal:Balance account<br>locked：Frozen accounts<br>btcValuatin：BTCValuation|
----
-### <span id="2">Acquire full delegation</span>
-
-1. Interface address:/open/api/v2/all_order
-2. Interface specification:(getrequest)Acquire full delegation
-3. startDate，endDate interval cannot exceed ten minutes
-4. No startDate, endDate, default first 10 minutes
-
-* Old interface/open/api/all_order It is still reserved, but not recommended
-
-* v2Version change: Remove from the result return value tradeListTransaction record,Enhance efficiency;If transaction information for a single order is required
-
-,you can use /open/api/order_info interface and check it
-
-|parameter|	Fill in type|	Explain|
-|------------|--------|-----------------------------|
-|symbol|	Must fill|	Market mark，btcusdt，See below for details|
-|startDate|	Selective filling|	（Added) Start time, accurate to seconds“yyyy-MM-dd mm:hh:ss”|
-|endDate|	Selective filling|	（Added) End time, accurate to seconds“yyyy-MM-dd mm:hh:ss”|
-|pageSize|	Selective filling|	Page size|
-|page|	Selective filling|	Page number|
-|api_key|	Must fill|	api_key|
-|time|	Must fill|	time stamp|
-|sign|	Must fill|	autograph|
-
-
-Return value:
-
-|field|	Example|	explain|
-|-----|------|---------|
-|code|	0|	 |
-|msg|	"suc"|	code>0fail|
-|data|	as follows:|
-```
-{
-    "count":10,
-    "orderList":[
-        {
-            "side":"BUY",
-            "total_price":"0.10000000",
-            "created_at":1510993841000,
-            "avg_price":"0.10000000",
-            "countCoin":"btc",
-            "source":1,
-            "type":1,
-            "side_msg":"Purchase",
-            "volume":"1.000",
-            "price":"0.10000000",
-            "source_msg":"WEB",
-            "status_msg":"Full deal",
-            "deal_volume":"1.00000000",
-            "id":424,
-            "remain_volume":"0.00000000",
-            "baseCoin":"eth",
-            "status":2
-        },
-        {
-            "side":"SELL",
-            "total_price":"0.09900000",
-            "created_at":1510993715000,
-            "avg_price":"0.10000000",
-            "countCoin":"btc",
-            "source":1,
-            "type":1,
-            "side_msg":"Sell out",
-            "volume":"1.000",
-            "price":"0.09900000",
-            "source_msg":"WEB",
-            "status_msg":"Full deal",
-            "deal_volume":"1.00000000",
-            "id":423,
-            "remain_volume":"0.00000000",
-            "baseCoin":"eth",
-            "status":2
-        }
-    ]
-}
+```text
+timestamp + METHOD + requestPath + [?queryString] + [rawBody]
 ```
 
-|Virtual Currency Number|xxx-cny|xxx-btc|xxx-usdt|
-|----------|-------|-------|-------|
-|btc|	btccny|	-|	btcusdt|
-|eth|	ethcny|	ethbtc|	ethusdt|
-|ltc|	ltccny|	ltcbtc|	ltcusdt|
-|bcc|	bcccny|	bccbtc|	bccusdt|
-|etc|	etccny|	etcbtc|	etcusdt|
-|usdt|	usdtcny|	-|	-|
+`METHOD` is uppercase (`GET` or `POST`). When a query string is present, prefix it with `?`. For POST, append the raw body after the path or query string.
 
----
-### <span id="3">Obtain all transaction records</span>
+Spot example:
 
-1. Interface address:/open/api/all_trade
-2. Interface Description: (get request) Get all transaction records
-
-|parameter|	Fill in type|	Explain|
-|------------|--------|-----------------------------|
-|symbol|	Must fill|	Market mark，btcusdt，See below for details|
-|startDate|	Selective filling|	(Added) Start time, accurate to seconds“yyyy-MM-dd HH:mm:ss”|
-|endDate|	Selective filling|	(Added) End time, accurate to seconds“yyyy-MM-dd HH:mm:ss”|
-|pageSize|	Selective filling|	Page size|
-|page|	Selective filling|	Page number|
-|api_key|	Must fill|	api_key|
-|time|	Must fill|	time stamp|
-|sort|	Selective filling|	1Representing reverse order|
-|sign|	Must fill|	autograph|
-
-Return value:
-
-|field|	Example|	explain|
-|-----|------|---------|
-|code|	0|	 |
-|msg|	"suc"|	code>0fail|
-| data|	as follows:|
-```
-{
-    "count":22,
-    "resultList":[
-        {
-            "volume":"1.000",
-            "side":"BUY",
-            "feeCoin":"YLB",
-            "price":"0.10000000",
-            "fee":"0.16431104",
-            "ctime":1510996571195,
-            "deal_price":"0.10000000",
-            "id":306,
-            "type":"Purchase",
-            "bid_id":1001,
-            "ask_id":1002,
-            "bid_user_id":10001,
-            "ask_user_id":10001
- 
-        },
-        {
-            "volume":"0.850",
-            "side":"BUY",
-            "feeCoin":"YLB",
-            "price":"0.10000000",
-            "fee":"0.13966438",
-            "ctime":1510996571190,
-            "deal_price":"0.08500000",
-            "id":305,
-            "type":"Purchase",
-            "bid_id":1001,
-            "ask_id":1002,
-            "bid_user_id":10001,
-            "ask_user_id":10001
-        },
-        {
-            "volume":"0.010",
-            "side":"BUY",
-            "feeCoin":"YLB",
-            "price":"0.10000000",
-            "fee":"0.00164311",
-            "ctime":1510995560344,
-            "deal_price":"0.00100000",
-            "id":291,
-            "type":"Purchase",
-            "bid_id":1001,
-            "ask_id":1002,
-            "bid_user_id":10001,
-            "ask_user_id":10001
-        }
-    ]
-}
-```
-|Virtual Currency Number|xxx-cny|xxx-btc|xxx-usdt|
-|----------|-------|-------|-------|
-|btc|	btccny|	-|	btcusdt|
-|eth|	ethcny|	ethbtc|	ethusdt|
-|ltc|	ltccny|	ltcbtc|	ltcusdt|
-|bcc|	bcccny|	bccbtc|	bccusdt|
-|etc|	etccny|	etcbtc|	etcusdt|
-|usdt|	usdtcny|	-|	-|
-
-
----
-###  <span id="4">Cancellation of the order</span>
-
-1. Interface address:/open/api/cancel_order
-2. Interface specification:(post Request) Cancellation of the Power of Attorney
-
-|parameter|	Fill in type|	Explain|
-|------------|--------|-----------------------------|
-|order_id|	Must fill|	OrderID|
-|symbol|	Must fill|	Market mark，ethbtc，See below for details|
-|api_key|	Must fill|	api_key|
-|time|	Must fill|	time stamp|
-|sign|	Must fill|	autograph|
-
-Return value:
-
-|field|	Example|	explain|
-|------------|--------|------------------|
-|code	|0	 |
-|msg|	"suc"|	code>0fail|
-|data|	“”|
-
-|Virtual Currency Number|xxx-cny（xxx101）|xxx-btc（xxx201）|
-|------------|--------|----------|
-|btc|	btccny|	-|
-|eth|	ethcny|	ethbtc|
-|ltc|	ltccny|	ltcbtc|
-|bcc|	bcccny|	bccbtc|
-|etc|	etccny|	etcbtc|
-
----
-###  <span id="5">Cancellation of all orders of attorney according to currency pair</span>
-
-1. Interface address:/open/api/cancel_order_all
-2. Interface specification:(postrequest)Cancellation of all orders of attorney according to currency pair（Up to 2,000 cancellations, more than 2,000 please revoke）
-
-|parameter|	Fill in type|	Explain|
-|------------|--------|-----------------------------|
-|symbol|	Must fill|	Market mark，ethbtc，See below for details|
-|api_key|	Must fill|	api_key|
-|time|	Must fill|	time stamp|
-|sign|	Must fill|	autograph|
-
-Return value:
-
-|field	|Example	|explain|
-|------------|--------|--------------|
-|code	|0	|
-|msg	|"suc"	|code>0fail|
-|data	|“”|
-
-
-|Virtual Currency Number|xxx-cny（xxx101）|xxx-btc（xxx201）|
-|------------|-----------|------------|
-|btc|	btccny|	-|
-|eth|	ethcny|	ethbtc|
-|ltc|	ltccny|	ltcbtc|
-|bcc|	bcccny|	bccbtc|
-|etc|	etccny|	etcbtc|
-
----
-### <span id="6">Create order</span>
-
-
-1. Interface address:/open/api/create_order
-2. Interface specification:(post Request) Create an order
-
-|parameter|	Fill in type|	Explain|
-|------------|--------|-----------------------------|
-|side|	Must fill|	Direction of businessBUY、SELL|
-|type|	Must fill|	Type of list，1:limit order、2:market order|
-|volume| 	Must fill|	Purchase quantity（Polysemy, multiplexing fields）<br>type=1:Represents the quantity of sales and purchases<br>type=2:Buy means the total price，Selling represents the total number<br>Trading restrictions user/me-User information|
-|price|	Selective filling|	Authorized unit price：type=2：No need for this parameter|
-|symbol|	Must fill|	Market mark，ethbtc|
-|fee_is_user_exchange_coin|	Selective filling|	（Redundant fields, ignored）0，When the exchange has the platform currency, this parameter indicates whether to use the platform currency to pay the handling fee, 0 no, 1 yes.|
-|api_key|	Must fill|	api_key|
-|time|	Must fill|	time stamp|
-|sign|	Must fill|	autograph|
-
-Return value:
-
-|field|	Example|	explain|
-|-----|------|---------|
-|code|	0|“0” - > Success<br/>“5” - > Order failed<br/>“9” - > Transaction is frozen<br/>“12” - > Unknown currency symbol<br/>“24” - > Please enter the transaction price<br/>“35” - > Prohibit ordering<br/>“10034” - > Insufficient available balance<br/>“10062” - > Price or quantity precision exceeds the maximum limit<br/>“100004” - > The request parameters are invalid<br/>“100005” - > Parameter signature error<br/>“100007” - > Illegal IP<br/>“100008” -> Request time expired<br/>“101117” -> The current currency does not allow market trading<br/>“101115” -> The current transaction volume exceeds the user's daily transaction limit<br/>“101999” -> This currency is not enabled<br/>“210006” -> The user is not in the open-api whitelist<br/>|
-|msg|	"suc"|	code>0fail|
-|data|	{"order_id":34343}|Successful return to the transactionID|
-
-|Virtual Currency Number|xxx-cny（xxx101）|xxx-btc（xxx201）|
-|------------|------------|------------|
-|btc|	btccny|	-|
-|eth|	ethcny|	ethbtc|
-|ltc|	ltccny|	ltcbtc|
-|bcc|	bcccny|	bccbtc|
-|etc|	etccny|	etcbtc|
-
----
-###  <span id="7">Get all trading pairs quotations on the market</span>
-1. Interface address:/open/api/get_allticker
-2. Interface specification:(get Request) Get all trading pairs quotations on the market 
-
-* This interface does not perform signature verification
-* Parameter: None
-
-|field|	Example|	explain|
-|------------|--------|-----------------------------|
-|code|	0|	 
-|msg|	"suc"|	code>0fail|
-|data|	as follows：|Return Value Description<br>date: Server time when data is returned <br>symbol: Transaction pairs（Transaction pairs1(base)Abbreviation_Transaction pairs2(quote)Abbreviation） <br>buy: Buy one price <br>high: Highest price <br>last: Latest Transaction Price <br>low: Minimum price <br>sell: Selling price <br>vol: Volume (latest 24 hours)<br>rose:Ups and downs|
-```
-{
-   "date": 1534335607859,
-   "ticker": [
-     {
-       "symbol": "btcusdt",
-       "high": 7408.35984546,
-       "vol": 0.01,
-       "last": 1,
-       "low": 7408.35984546,
-       "buy": "3700.00000000",
-       "sell": "7408.35984546",
-       "rose": 0
-     },
-     {
-       "symbol": "ethusdt",
-       "high": 535.96,
-       "vol": 6366.8591,
-       "last": 20,
-       "low": 279.57,
-       "rose": -0.44564773
-     },
-     {
-       "symbol": "bchusdt",
-       "high": 12,
-       "vol": 100,
-       "last": 1,
-       "low": 12,
-       "buy": "11.00",
-       "sell": "9.00",
-       "rose": 0
-     },
-     {
-       "symbol": "ethbtc",
-       "high": 1,
-       "vol": 281261,
-       "last": 0.1,
-       "low": 0.044039,
-       "buy": "0.044049",
-       "sell": "0.044049",
-       "rose": -0.00022701
-     },
-     {
-       "symbol": "nobbtc",
-       "high": 0.007419,
-       "vol": 1998,
-       "last": 1,
-       "low": 0.007419,
-       "sell": "0.00741900",
-       "rose": 0
-     },
-     {
-       "symbol": "ltceth",
-       "last": 0.18519949,
-       "buy": "1.00000000",
-       "sell": "0.18328001"
-     }
-   ]
- }
+```text
+1588591856950POST/sapi/v1/order{"symbol":"BTCUSDT","price":"9300","volume":"1","side":"BUY","type":"LIMIT"}
 ```
 
----
-### <span id="8">Getting K-line data</span>
-
-
-1. Interface address:/open/api/get_records
-2. Interface specification:(get request)Getting K-line data
-
-* This interface does not perform signature verification
-
-|parameter|	Fill in type|	Explain|
-|------------|--------|-----------------------------|
-|symbol|	Must fill|	Market mark，bchbtc，See below for details|
-|period|	Must fill|	In minutes，The analogy is 1 in a minute，One day is1440|
-
-|Virtual Currency Number|xxx-cny|xxx-btc|xxx-usdt|
-|------------|-----------|----------|----------|
-|bch|	bcccny|	bchbtc|	bchusdt|
-|btc|	btccny|	-|	btcusdt|
-|etc|	etccny|	etcbtc|	etcusdt|
-|eth|	ethcny|	ethbtc|	ethusdt|
-|ltc|	ltccny|	ltcbtc|	ltcusdt|
-
-Return value:
-
-|field|	Example|	explain|
-|------------|-----------|----------------|
-|code|	0|	 
-|msg|	"suc"|	code>0fail|
-|data|	as follows：|
-
-```
-[
-        [
-            1514445780,  //time stamp
-            1.12,        //Opening price
-            1.12,        //Highest
-            1.12,        //minimum
-            1.12,        //Closing price
-            0            //volume
-
-        ],
-        [
-            1514445840,
-            1.12,
-            1.12,
-            1.12,
-            1.12,
-            0
-        ],
-        [
-            1514445900,
-            1.12,
-            1.12,
-            1.12,
-            1.12,
-            0
-        ]
-]
+```text
+1588591856950GET/sapi/v1/order?symbol=BTCUSDT&orderId=123
 ```
 
+A request is accepted when:
 
----
-###  <span id="9">Get the current market quotations</span>
-
-
-1. Interface address:/open/api/get_ticker
-2. Interface specification:(get Request) to get the current market quotations 
-
-* This interface does not perform signature verification
-
-|parameter|	Fill in type|	Explain|
-|------------|--------|-----------------------------|
-|symbol|	Must fill|	Market mark，btcusdt，See below for details|
-
-Return value:
-
-|field|	Example|	explain|
-|------------|--------|---------------|
-|code|	0	| 
-|msg|	"suc"|	code>0fail|
-|data|	as follows：|
+```text
+timestamp < serverTime + 1000
+and
+serverTime - timestamp <= recvWindow
 ```
-{
-    "high": 1,//Maximum value
-    "vol": 10232.26315789,//Trading volume
-    "last": 173.60263169,//Latest Transaction Price
-    "low": 0.01,//Minimum value
-    "buy": "0.01000000",//Buy one price
-    "sell": "1.12345680",//Selling price
-    "rose": -0.44564773,//Ups and downs
-    "time": 1514448473626
-}
+
+Spot ignores a `recvWindow` field and always uses 5000 milliseconds. Futures reads `recvWindow` from the query string or JSON body. When it is omitted, futures also uses 5000 milliseconds.
+
+There is no request-weight system. The previous per-minute weights of 12000 by IP and 60000 by UID are not enforced. Exceeding a limit does not escalate into an IP ban.
+
+### Authentication errors
+
+| code | When |
+|---|---|
+| `-1002` | `X-CH-APIKEY` is missing. |
+| `-1024` | `X-CH-SIGN` is missing on a signed endpoint. |
+| `-1023` | `X-CH-TS` is missing. |
+| `-1021` | Timestamp is outside the receive window, or more than 1000 milliseconds ahead of the server. |
+| `-1022` | Signature does not match. |
+| `-2015` | API key is unknown, or the call is not permitted for this key. |
+| `-2200` | Spot only. The key has an IP allowlist and the caller IP is not on it. A super key skips this check. An empty allowlist allows any IP. |
+
+## ENUM
+
+`base asset` is the quantity asset of a symbol. `quote asset` is the price asset.
+
+### Spot order
+
+| Field | Values |
+|---|---|
+| `side` | `BUY`, `SELL` |
+| `type` | `LIMIT`, `MARKET` only. `FOK`, `IOC`, and `POST_ONLY` are rejected with `-1116`. |
+
+Status values returned by order queries are the stored enum names:
+
+| Status | Meaning |
+|---|---|
+| `NEW_` | New. Status `0` is also returned as `NEW_`. |
+| `PART_FILLED` | Partially filled |
+| `FILLED` | Fully filled |
+| `CANCELED` | Canceled |
+| `PENDING_CANCEL` | Cancel in progress |
+| `EXPIRED` | Expired or abnormal |
+
+`POST /sapi/v1/order` itself returns the literal status `NEW` on success. Later queries return `NEW_`.
+
+### Spot kline interval
+
+The interval is appended to the history key `kline_history_{symbol}_{interval}`. Intervals used by the market feed:
+
+`1min`, `5min`, `15min`, `30min`, `60min`, `1h`, `4h`, `1day`, `1week`, `1month`
+
+### Futures order
+
+| Field | Values |
+|---|---|
+| `side` | `BUY`, `SELL`. Case sensitive. |
+| `open` | `OPEN`, `CLOSE` |
+| `type` | `LIMIT`, `MARKET` |
+| `timeInForce` | `IOC`, `FOK`, `POST_ONLY`. When set, it replaces the effective order type. |
+| `positionType`, `marginModel` | `1` cross, `2` isolated |
+| `positionModel` | `1` one-way, `2` hedge |
+| `orderUnit` | `0` contracts, `1` value, `2` coin. Omitted means `0`. |
+| `triggerType` | `1` stop loss, `2` take profit, `3` open buy on rise, `4` open sell on fall |
+| Contract `side` | `0` inverse, `1` linear |
+| Contract `status` | `0` not tradable, `1` tradable |
+
+A futures IOC, FOK, or POST_ONLY order is returned with `type=LIMIT`. The effective instruction is in `timeInForce`.
+
+## Spot
+
+Base URL: `https://openapi.sparkbit.io`
+
+The spot controllers do not apply the old per-endpoint weights or the "100 requests / 2 seconds" figures. Those figures are not a live limit.
+
+### Public
+
+Security: none.
+
+#### GET /sapi/v1/ping
+
+**Request**
+
+None.
+
+**Response**
+
+`{}`
+
+#### GET /sapi/v1/time
+
+**Request**
+
+None.
+
+**Response**
+
+| Field | Type | Description |
+|---|---|---|
+| `serverTime` | long | Server time in milliseconds |
+| `timezone` | string | JVM default time zone name |
+
+#### GET /sapi/v1/symbols
+
+**Request**
+
+None.
+
+**Response**
+
+Only symbols that are open.
+
+| Field | Description |
+|---|---|
+| `symbols` | Symbol list |
+
+Each symbol:
+
+| Field | Description |
+|---|---|
+| `baseAsset` | Base asset |
+| `quoteAsset` | Quote asset |
+| `symbol` | Symbol name, for example `btcusdt` |
+| `pricePrecision` | Price scale |
+| `quantityPrecision` | Quantity scale |
+
+#### GET /sapi/v1/depth
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `symbol` | yes | For example `BTCUSDT` |
+| `limit` | no | Default 100. A value above 100 is treated as 100. |
+
+**Response**
+
+A missing or unknown symbol returns `-1121`.
+
+| Field | Description |
+|---|---|
+| `time` | Book timestamp |
+| `bids` | Buy levels. Each level is `[price, quantity]`. |
+| `asks` | Sell levels. Each level is `[price, quantity]`. |
+
+#### GET /sapi/v1/ticker
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `symbol` | yes | Symbol name |
+
+**Response**
+
+`vol` is a rolling 24-hour window, so it can decrease from one read to the next.
+
+| Field | Description |
+|---|---|
+| `time` | Market-data timestamp |
+| `last` | Last trade price |
+| `high` | 24h high |
+| `low` | 24h low |
+| `vol` | 24h base volume |
+| `amount` | 24h quote amount |
+| `rose` | 24h change ratio |
+| `buy` | Best bid |
+| `sell` | Best ask |
+
+#### GET /sapi/v1/trades
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `symbol` | yes | Symbol name |
+| `limit` | no | Default 200. There is no upper clamp in this endpoint. |
+
+**Response**
+
+An array, newest first. A missing or unknown symbol returns `-1121`.
+
+| Field | Description |
+|---|---|
+| `price` | Trade price |
+| `qty` | Trade quantity |
+| `time` | Trade time, milliseconds |
+| `side` | `buy` or `sell`, lowercase |
+
+#### GET /sapi/v1/klines
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `symbol` | yes | Symbol name |
+| `interval` | yes | See the interval enum |
+| `limit` | no | Default 100, maximum 300 |
+
+**Response**
+
+An array, newest first. A missing or unknown symbol returns `-1121`. A missing `interval` returns `-1102`.
+
+| Field | Description |
+|---|---|
+| `idx` | Candle open time, milliseconds |
+| `open` | Open price |
+| `close` | Close price |
+| `high` | High price |
+| `low` | Low price |
+| `vol` | Volume |
+
+### Trade
+
+Security: `TRADE`. API key, timestamp, and signature are required.
+
+#### POST /sapi/v1/order
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `symbol` | yes | Symbol, for example `BTCUSDT`. `symbolName` is not read. |
+| `volume` | yes | Order quantity. For a market buy, this is the quote amount. |
+| `side` | yes | `BUY` or `SELL` |
+| `type` | yes | `LIMIT` or `MARKET` |
+| `price` | limit only | Limit price |
+| `newClientOrderId` | no | Echoed in the response. This field is not written onto the order, and `GET /sapi/v1/order` cannot look an order up by it. |
+
+**Response**
+
+| Field | Description |
+|---|---|
+| `orderId` | List of created order ids. This is not a single number. |
+| `symbol` | Symbol from the request |
+| `clientOrderId` | `newClientOrderId` from the request. Omitted from storage. |
+| `transactTime` | Server time when the response is built, milliseconds |
+| `type` | Request `type` |
+| `side` | Request `side` |
+| `price` | Request price. `0` when the request has no price. |
+| `origQty` | Request `volume` |
+| `executedQty` | `0` |
+| `status` | Literal `NEW` |
+
+| Condition | code |
+|---|---|
+| Symbol missing or unknown | `-1102` or `-1121` |
+| Symbol not open for trading | `-1121` |
+| Trading frozen | `-2016` |
+| Market orders disabled for the symbol | `-1139` |
+| Limit price outside `trade.price.range` of the last trade | `-1138` |
+| Position or daily trade limit exceeded | `-1140` |
+
+#### POST /sapi/v1/cancel
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `symbol` | yes | Symbol |
+| `orderId` | yes | Exchange order id |
+
+**Response**
+
+| Field | Description |
+|---|---|
+| `orderId` | List of ids accepted for cancel |
+| `symbol` | Symbol, lowercased |
+| `status` | `PENDING_CANCEL` |
+
+A missing field returns `-1105`. An order that does not belong to this user returns `-1112`. A cancel that throws returns `-1145`. Trading frozen returns `-2016`.
+
+#### POST /sapi/v1/batchCancel
+
+**Request**
+
+| Name       | Required | Description                                           |
+| ---------- | -------- | ----------------------------------------------------- |
+| `symbol`   | yes      | Symbol. A closed symbol returns `-2100`.              |
+| `orderIds` | yes      | Array of order ids. A normal user can send at most 8. |
+
+**Response**
+
+| Field | Description |
+|---|---|
+| `success` | Ids accepted for cancel |
+| `failed` | Boolean written while building the result |
+
+A larger array returns `-1015`. A missing field returns `-2100`. A frozen account returns `-2016`. When the cancel call does not run, the body is `{}`.
+
+#### GET /sapi/v1/order
+
+**Request**
+
+Query parameters, not a JSON body. A client order id is not accepted.
+
+| Name | Required | Description |
+|---|---|---|
+| `symbol` | yes | Symbol |
+| `orderId` | yes | Exchange order id |
+
+**Response**
+
+An unknown order returns `{}`.
+
+| Field | Description |
+|---|---|
+| `orderId` | Order id |
+| `symbol` | Symbol |
+| `transactTime` | Create time, milliseconds |
+| `type` | `LIMIT` or `MARKET` |
+| `side` | `BUY` or `SELL` |
+| `price` | Order price |
+| `origQty` | Original quantity |
+| `executedQty` | Filled quantity |
+| `avgPrice` | Average fill price |
+| `status` | See the spot status enum |
+
+#### GET /sapi/v1/openOrders
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `symbol` | yes | Symbol |
+| `limit` | no | Page size. Default 100. |
+
+**Response**
+
+An array of working orders in `INIT`, `NEW_`, `PART_FILLED`, and `PENDING_CANCEL`. An empty result is `[]`. An unknown symbol returns `-1121`.
+
+| Field | Description |
+|---|---|
+| `orderId` | Order id |
+| `symbol` | Uppercase symbol from the request |
+| `side` | `BUY` or `SELL` |
+| `status` | Spot status name |
+| `time` | Create time, milliseconds |
+| `price` | Order price |
+| `origQty` | Original quantity |
+| `executedQty` | Filled quantity |
+| `type` | `LIMIT` or `MARKET` |
+| `avgPrice` | Average fill price |
+
+#### GET /sapi/v1/myTrades
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `symbol` | yes | Symbol |
+| `limit` | no | Default 100, maximum 100 |
+| `fromId` | no | Exclusive lower bound. Return trades with `id` greater than this value. |
+| `ascending` | no | `true` sorts by id ascending. Default is descending. |
+
+**Response**
+
+An array.
+
+| Field | Description |
+|---|---|
+| `id` | Trade id |
+| `symbol` | Uppercase symbol |
+| `time` | Trade time, milliseconds |
+| `side` | `BUY` when this user is the buyer, otherwise `SELL` |
+| `price` | Trade price |
+| `qty` | Trade quantity |
+| `fee` | Fee paid by this user |
+| `feeCoin` | Fee asset |
+| `bidId` | Bid order id |
+| `askId` | Ask order id |
+| `bidUserId` | Bid user id |
+| `askUserId` | Ask user id |
+| `isBuyer` | Whether this user is the buyer |
+| `isMaker` | Whether this user was the maker |
+| `isSelf` | Both sides belong to the same user |
+
+#### GET /sapi/v1/account
+
+**Request**
+
+None.
+
+**Response**
+
+| Field | Description |
+|---|---|
+| `balances` | One item for each open asset that has a balance row |
+
+Each balance:
+
+| Field | Description |
+|---|---|
+| `asset` | Asset code, uppercase |
+| `free` | Available balance |
+| `locked` | Frozen balance, including copy-trading locks |
+
+## Futures
+
+Base URL: `https://futuresopenapi.sparkbit.io`
+
+The gateway limit table `gateway_limit_rule` and the Redis hash `gateway_limit_rule` are empty, so the default limits below are the live limits.
+
+The `futures-version` header is not read. `POST /fapi/v1/edit_position_margin` does not exist.
+
+### Public
+
+Security: none.
+
+#### GET /fapi/v1/ping
+
+**Request**
+
+None.
+
+**Response**
+
+`{}`
+
+#### GET /fapi/v1/time
+
+**Request**
+
+None.
+
+**Response**
+
+| Field | Description |
+|---|---|
+| `serverTime` | Milliseconds |
+| `timezone` | JVM default time zone name |
+
+#### GET /fapi/v1/contracts
+
+**Request**
+
+No query parameters. Optional header `broker-id` limits the list to that broker. Without the header, every contract configuration is considered.
+
+**Response**
+
+An array. Contracts whose symbol configuration is missing are omitted. Leverage bounds and fee rates are not included.
+
+| Field | Description |
+|---|---|
+| `contractId` | Contract id |
+| `symbol` | Contract name, for example `E-BTC-USDT` |
+| `status` | `0` not tradable, `1` tradable |
+| `type` | Contract type |
+| `side` | `0` inverse, `1` linear |
+| `multiplier` | Contract size |
+| `multiplierCoin` | Size asset |
+| `pricePrecision` | Price scale |
+| `minOrderVolume` | Minimum order size |
+| `minOrderMoney` | Minimum order value |
+| `maxMarketVolume` | Maximum market-order size |
+| `maxMarketMoney` | Maximum market-order value |
+| `maxLimitVolume` | Maximum limit-order size |
+| `maxLimitMoney` | Maximum limit-order value |
+| `maxValidOrder` | Maximum number of working orders |
+
+#### GET /fapi/v1/depth
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `contractName` | yes | For example `E-BTC-USDT` |
+| `limit` | no | Default 100. A value above 100 is treated as 100. |
+
+**Response**
+
+A missing or unknown `contractName` returns `-1121`.
+
+| Field | Description |
+|---|---|
+| `bids` | Buy levels, `[price, quantity]` |
+| `asks` | Sell levels, `[price, quantity]` |
+| `time` | Book timestamp. When no book is cached, this is the server time and both sides are empty arrays. |
+
+#### GET /fapi/v1/ticker
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `contractName` | yes | Contract name |
+
+**Response**
+
+A missing or unknown name returns `-1121`.
+
+| Field | Description |
+|---|---|
+| `time` | Market-data timestamp |
+| `last` | Last price, from the 24h close |
+| `high` | 24h high |
+| `low` | 24h low |
+| `vol` | 24h volume |
+| `rose` | 24h change ratio |
+| `buy` | Best bid |
+| `sell` | Best ask |
+
+#### GET /fapi/v1/all_ticker
+
+**Request**
+
+None.
+
+**Response**
+
+One object. Each key is a symbol from the market review.
+
+| Field | Description |
+|---|---|
+| `time` | Market-data timestamp |
+| `last` | Last price, from the 24h close |
+| `high` | 24h high |
+| `low` | 24h low |
+| `vol` | 24h volume |
+| `rose` | 24h change ratio |
+
+#### GET /fapi/v1/index
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `contractName` | yes | Contract name |
+
+**Response**
+
+A missing or unknown name returns `-1121`.
+
+| Field | Description |
+|---|---|
+| `indexPrice` | Index price. `0` when none is cached. |
+| `tagPrice` | Mark price. `0` when none is cached. |
+| `nextFundRate` | Next funding rate. `0` when none is cached. |
+| `currentFundRate` | Same value as `nextFundRate` on this endpoint. |
+
+#### GET /fapi/v1/klines
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `contractName` | yes | Contract name |
+| `interval` | yes | Candle interval |
+| `startTime` | no | Milliseconds |
+| `endTime` | no | Milliseconds |
+| `limit` | no | Default 100. A value above 300 is treated as 300. |
+
+**Response**
+
+An array, newest first. `startTime` and `endTime` drop candles whose `idx` is outside that range, and `limit` is then applied. A missing `interval` returns `-1102`. A missing or unknown `contractName` returns `-1121`.
+
+| Field | Description |
+|---|---|
+| `idx` | Candle open time, milliseconds |
+| `open` | Open price |
+| `close` | Close price |
+| `high` | High price |
+| `low` | Low price |
+| `vol` | Volume |
+
+#### GET /fapi/v1/get_all_indexPrice
+
+**Request**
+
+None.
+
+**Response**
+
+| Field | Description |
+|---|---|
+| `code` | `0` on success |
+| `msg` | Success message |
+| `data` | Map of symbol to underlying index price |
+
+#### GET /fapi/v1/public_all_index_tag_price
+
+**Request**
+
+None.
+
+**Response**
+
+| Field | Description |
+|---|---|
+| `code` | `0` on success |
+| `msg` | Success message |
+| `data` | List of open contracts |
+
+Each item in `data`:
+
+| Field | Description |
+|---|---|
+| `contract_name` | Contract name |
+| `index_price` | Index price. `"0"` when none is cached. |
+| `tag_price` | Mark price. `"0"` when none is cached. |
+
+### Limits
+
+Limits count users and IP addresses, not API keys. Order placement has no separate quota. The window starts at the first request and expires on its own. A rejection does not extend the window, and there is no growing ban.
+
+| Subject                             | Limit             | code    | Message                                 |
+| ----------------------------------- | ----------------- | ------- | --------------------------------------- |
+| One user, all futures OpenAPI calls | 3000 / 30 seconds | `20001` | `Current user frequency limit exceeded` |
+| One IP, all futures OpenAPI calls   | 3000 / 30 seconds | `20002` | `Current IP frequency limit exceeded`   |
+
+`20003` and `20004` are reserved for a per-path rule. No such rule is configured, so those codes are not produced by the current defaults.
+
+### Trade
+
+Security: `TRADE`.
+
+#### POST /fapi/v1/order
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `contractName` | yes | For example `E-BTC-USDT` |
+| `volume` | yes | Quantity. For a market open order, this is the quote amount. |
+| `side` | yes | `BUY` or `SELL`, case sensitive |
+| `open` | yes | `OPEN` or `CLOSE` |
+| `type` | yes | `LIMIT` or `MARKET` |
+| `price` | limit only | Order price |
+| `positionType` | no | `1` cross, `2` isolated. When omitted, the existing mode of this contract is kept. An open position or open order blocks a switch to the other mode (`-1206`). |
+| `orderUnit` | no | `0` contracts, `1` value, `2` coin. Default `0`. |
+| `clientOrderId` | no | At most 32 characters. A longer value is returned as `-1000`. |
+| `timeInForce` | no | `IOC`, `FOK`, or `POST_ONLY` |
+| `isCheckLiq` | no | `1` runs the liquidation-price check. `0` or omitted skips it. |
+
+**Response**
+
+| Field | Description |
+|---|---|
+| `orderId` | Created order id |
+
+| code | Meaning |
+|---|---|
+| `-1116` | `type` is not `LIMIT` or `MARKET` |
+| `-1117` | `side` is not `BUY` or `SELL` |
+| `-1102` | `volume` or `contractName` is missing, or a limit order has no `price` |
+| `-1121` | Contract does not exist |
+| `-1147` | Insufficient available margin |
+| `-1148` | Working order volume exceeds the limit |
+| `-1149` | Quantity is below the minimum |
+| `-1154` | Price is outside the deviation range |
+| `-1155` | Price precision is invalid |
+| `-1156` | Leverage exceeds the limit |
+| `-1158` | Close quantity exceeds the position |
+| `-1160` | Trading is frozen |
+| `-1163` | Contract configuration is missing |
+| `-1173` | Single order quantity exceeds the limit |
+| `-1188` | Estimated fill is too far from the last price |
+| `-1189` | Estimated fill is below the liquidation price |
+| `-1190` | Estimated fill is above the liquidation price |
+| `-1193` | Best market price is unavailable |
+| `-1197` | The order cannot be submitted |
+| `-1198` to `-1203` | Quantity or value is outside the minimum or maximum |
+| `-1206` | This contract already has a position or an order, so the margin mode cannot be changed |
+
+The following order-service results are also returned as `-1000` with `An unknown error occurred while processing the request`, because this endpoint does not map their internal codes:
+
+- Illegal parameters, including a `clientOrderId` longer than 32 characters
+- Contract not open
+- Maximum position exceeded
+- Position locked
+- Limit quantity is not an integer
+- The order could cause liquidation
+- ADL is in progress
+- Contract trading is suspended
+- An exception was thrown while handling the request
+
+#### POST /fapi/v1/conditionOrder
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `contractName` | yes | Contract name |
+| `volume` | yes | Quantity. A limit order must use a positive integer number of contracts. |
+| `side` | yes | `BUY` or `SELL` |
+| `open` | yes | `OPEN` or `CLOSE` |
+| `type` | yes | `LIMIT` or `MARKET` |
+| `price` | limit only | Limit price. A market order must not send a non-zero price. |
+| `positionType` | no | `1` cross, `2` isolated |
+| `orderUnit` | no | `0` contracts, `1` value, `2` coin. Default `0`. |
+| `clientOrderId` | no | Client id stored on the trigger order |
+| `timeInForce` | no | `IOC`, `FOK`, or `POST_ONLY` |
+| `leverageLevel` | no | Leverage sent with the trigger order |
+| `triggerType` | yes | `1` stop loss, `2` take profit, `3` open buy, `4` open sell |
+| `triggerPrice` | no | Trigger price forwarded to the order service. The parameter check does not reject a missing value. |
+
+**Response**
+
+Success and business failure both use the order-service wrapper. This endpoint does not remap that wrapper to the negative OpenAPI codes, except for the parameter checks below and an unexpected exception (`-1000`).
+
+| Field | Description |
+|---|---|
+| `code` | `0` when the order service accepts the trigger order |
+| `msg` | Order-service message |
+| `data.ids` | Created order ids |
+| `data.cancelIds` | Cancel ids. Empty for a new trigger order. |
+| `data.triggerIds` | Trigger order ids |
+
+A missing `volume`, `contractName`, `triggerType`, or limit `price` returns `-1102`. An invalid `side` returns `-1117`. An invalid `type` returns `-1116`. An unknown contract returns `-1121`.
+
+#### POST /fapi/v1/cancel
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `contractName` | yes | Contract name. The server looks the contract up before canceling. |
+| `orderId` | one of | Order id |
+| `clientOrderId` | one of | Client order id |
+
+**Response**
+
+| Field | Description |
+|---|---|
+| `orderId` | First id accepted for cancel |
+
+An empty cancel list returns `-1196`. Any other order-service failure is mapped through the OpenAPI code table. An unexpected exception returns `-1000`.
+
+#### POST /fapi/v1/cancelAll
+
+Cancels working orders for one contract. Only a user id present in the robot allowlist may call it. Any other key receives `-2015`.
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `contractName` | yes | Contract name. Missing returns `-1102`. Unknown returns `-1121`. |
+
+**Response**
+
+`{}`
+
+#### GET /fapi/v1/order
+
+**Request**
+
+Query parameters. Send `contractName` and at least one of `orderId` or `clientOrderId`.
+
+| Name | Required | Description |
+|---|---|---|
+| `contractName` | yes | Contract name |
+| `orderId` | one of | Order id |
+| `clientOrderId` | one of | Client order id |
+
+**Response**
+
+One object. A missing pair returns `-2100`. An unknown contract returns `-1163`. A missing order returns `-1196`.
+
+| Field | Description |
+|---|---|
+| `orderId` | Order id |
+| `contractName` | Contract name from the request |
+| `price` | Order price |
+| `origQty` | Original quantity |
+| `executedQty` | Filled quantity |
+| `avgPrice` | Average price |
+| `status` | Status name: `INIT`, `NEW`, `PART_FILLED`, `FILLED`, `CANCELED`, `PENDING_CANCEL`, `EXPIRED`, `PART_FILLED_CANCELED`, `PLACE_ORDER_EXPIRED`, `CANCEL_ORDER_EXPIRED` |
+| `type` | `LIMIT` or `MARKET` |
+| `timeInForce` | `IOC`, `FOK`, or `POST_ONLY` when that instruction was used. Otherwise an empty string, and `type` stays `LIMIT` for those three. |
+| `side` | `BUY` or `SELL` |
+| `action` | `OPEN` or `CLOSE` |
+| `transactTime` | Create time, milliseconds |
+| `fills` | Fill list. Empty when the order has no trades. |
+
+Each fill:
+
+| Field | Description |
+|---|---|
+| `tradeId` | Trade id |
+| `price` | Trade price |
+| `qty` | Trade quantity |
+| `commission` | Fee paid by this order |
+| `commissionCoin` | Margin asset of the contract |
+
+#### GET /fapi/v1/openOrders
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `contractName` | no | Contract name. Omitted returns working orders on every contract of this broker. An unknown name returns `-1163`. |
+
+**Response**
+
+Working statuses are `INIT`, `NEW`, `PART_FILLED`, and `PENDING_CANCEL`. When at least one order exists, the response is an array. When none exist, the response is `{"code":"0","msg":"Success","data":null}`.
+
+| Field | Description |
+|---|---|
+| `orderId` | Order id |
+| `contractName` | Contract name |
+| `price` | Order price |
+| `origQty` | Original quantity |
+| `executedQty` | Filled quantity |
+| `avgPrice` | Average price |
+| `status` | Status name |
+| `type` | `LIMIT` or `MARKET` |
+| `timeInForce` | Set for IOC, FOK, and POST_ONLY. Otherwise an empty string. |
+| `side` | `BUY` or `SELL` |
+| `action` | `OPEN` or `CLOSE` |
+| `transactTime` | Create time, milliseconds |
+
+#### POST /fapi/v1/orderHistorical
+
+**Request**
+
+Closed orders only: status `FILLED` (2) and `CANCELED` (4).
+
+| Name | Required | Description |
+|---|---|---|
+| `contractName` | no | Contract name. Omitted returns closed orders across this broker's contracts. An unknown name returns `-1163`. |
+| `fromId` | no | Exclusive lower bound. Omitted is treated as `1`, so the first returned id is greater than 1. A negative value returns `-1102`. |
+| `limit` | no | Page size. Omitted, `0`, or a value above 1000 is treated as 1000. |
+| `page` | no | Used only when `pageSize` is also sent. Then these two replace `limit`. |
+| `pageSize` | no | Used only together with `page`. |
+
+**Response**
+
+An array. Liquidation orders omit `price` and `avgPrice`.
+
+| Field | Description |
+|---|---|
+| `orderId` | Order id |
+| `clientId` | Client order id |
+| `contractId` | Contract id |
+| `contractName` | Contract name |
+| `positionType` | `1` cross, `2` isolated |
+| `openOrClose` | `OPEN` or `CLOSE` |
+| `side` | `BUY` or `SELL` |
+| `type` | Order type number |
+| `leverageLevel` | Leverage |
+| `volume` | Original quantity |
+| `dealVolume` | Filled quantity |
+| `dealMoney` | Filled value |
+| `price` | Order price. Absent on a liquidation order. |
+| `avgPrice` | Average price. Absent on a liquidation order. |
+| `status` | `2` filled, `4` canceled |
+| `ctime` | Create time |
+| `ctimeMs` | Create time, milliseconds |
+| `realizedAmount` | Realized profit |
+| `fee` | Trade fee |
+| `source` | Order source |
+| `openTakerFeeRate` | Open taker fee rate |
+| `openMakerFeeRate` | Open maker fee rate |
+| `closeTakerFeeRate` | Close taker fee rate |
+| `closeMakerFeeRate` | Close maker fee rate |
+
+#### POST /fapi/v1/profitHistorical
+
+**Request**
+
+Closed positions.
+
+| Name | Required | Description |
+|---|---|---|
+| `contractName` | no | Contract name. Omitted includes every contract of this broker. An unknown name returns `-1163`. |
+| `fromId` | no | Exclusive lower bound on the position id. Omitted is treated as `1`. A negative value returns `-1102`. |
+| `limit` | no | Page size. Omitted becomes 1000. `0` or a value above 1000 returns `-1102`. |
+
+**Response**
+
+An array, sorted by position update time.
+
+| Field | Description |
+|---|---|
+| `id` | Position id |
+| `contractId` | Contract id |
+| `contractName` | Contract name |
+| `positionType` | `1` cross, `2` isolated |
+| `leverageLevel` | Leverage |
+| `side` | Position side |
+| `volume` | Open size, current size plus closed size |
+| `openPrice` | Open price |
+| `openEndPrice` | Average open price after close. Falls back to `openPrice` when the computed price is `0`. |
+| `realizedAmount` | Realized profit stored on the position |
+| `historyRealizedAmount` | Historical realized profit |
+| `tradeFee` | Trade fee |
+| `capitalFee` | Funding fee |
+| `closeProfit` | Close profit |
+| `shareAmount` | Fee share |
+| `ctime` | Open time, milliseconds |
+| `mtime` | Update time, milliseconds |
+
+#### GET /fapi/v1/myTrades
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `contractName` | yes | Contract name |
+| `limit` | no | Page size forwarded to the trade query |
+| `fromId` | no | Exclusive lower bound. Trades with a greater id are returned. |
+
+**Response**
+
+An array. An empty result is `[]`.
+
+| Field | Description |
+|---|---|
+| `tradeId` | Trade id |
+| `contractName` | Contract name from the request |
+| `symbol` | Contract symbol |
+| `price` | Trade price |
+| `qty` | Trade quantity, in contracts |
+| `amount` | Trade value. Inverse contracts use size times contract multiplier. Linear contracts use price times size times multiplier. |
+| `time` | Trade time, milliseconds |
+| `side` | `BUY` when this user is the buyer, otherwise `SELL` |
+| `fee` | Fee paid by this user |
+| `bidId` | Bid order id |
+| `askId` | Ask order id |
+| `bidUserId` | Bid user id |
+| `askUserId` | Ask user id |
+| `isBuyer` | Whether this user is the buyer |
+| `isMaker` | Whether this user was the maker |
+
+### Account
+
+#### POST /fapi/v1/edit_user_position_model
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `contractName` | yes | Contract name. Missing returns `-1102`. Unknown returns `-1121`. |
+| `positionModel` | yes | `1` one-way, `2` hedge. Missing or negative returns `-1102`. |
+
+**Response**
+
+| Field | Description |
+|---|---|
+| `code` | `0` |
+| `msg` | `Success` |
+| `data` | `null` |
+
+A missing user returns `-1004`. A value other than `1` or `2` returns `-2100`. A lead trader cannot switch to one-way mode (`-1205`). An open position or open order blocks the change (`-1206`).
+
+#### POST /fapi/v1/edit_user_margin_model
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `contractName` | yes | Contract name. Missing returns `-1102`. Unknown returns `-1121`. |
+| `marginModel` | yes | `1` cross, `2` isolated. Missing, negative, or any other value returns `-1102` or `-2100`. |
+
+**Response**
+
+| Field | Description |
+|---|---|
+| `code` | `0` |
+| `msg` | `Success` |
+| `data` | `null` |
+
+An open position or open order on this contract returns `-1206`.
+
+#### POST /fapi/v1/edit_lever
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `contractName` | yes | Contract name. Missing returns `-1102`. Unknown returns `-1121`. |
+| `nowLevel` | yes | Target leverage. Missing or negative returns `-1102`. |
+
+**Response**
+
+| Field | Description |
+|---|---|
+| `code` | `0` |
+| `msg` | `Success` |
+| `data` | `null` |
+
+A leverage change the position service rejects is mapped to the matching OpenAPI code.
+
+#### GET /fapi/v1/account
+
+**Request**
+
+None.
+
+**Response**
+
+| Field | Description |
+|---|---|
+| `account` | One balance object per margin asset |
+
+Each balance:
+
+| Field | Description |
+|---|---|
+| `marginCoin` | Margin asset |
+| `accountNormal` | Available balance |
+| `accountLock` | Frozen balance |
+| `partPositionNormal` | Isolated margin balance |
+| `totalPositionNormal` | Initial margin occupied by cross positions |
+| `achievedAmount` | Realized profit |
+| `unrealizedAmount` | Unrealized profit |
+| `totalMarginRate` | Cross margin ratio |
+| `totalEquity` | Cross equity |
+| `partEquity` | Isolated equity |
+| `totalCost` | Cross position cost |
+| `sumMarginRate` | Account margin ratio |
+| `totalHisRealizeAmount` | Historical realized profit |
+| `accountAmount` | Contract account balance |
+| `totalShareAmount` | Fee-share amount |
+| `walletBalance` | Wallet balance |
+| `recoverableAmount` | Bonus amount that can be recovered |
+| `availableAmount` | Transferable balance, excluding bonus |
+| `positionVos` | Positions grouped by contract |
+
+Each `positionVos` item:
+
+| Field | Description |
+|---|---|
+| `contractId` | Contract id |
+| `contractName` | Contract name |
+| `contractOtherName` | Alternate contract name |
+| `contractSymbol` | Contract symbol |
+| `positions` | Position records for that contract |
+
+#### GET /fapi/v1/positions
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `contractName` | yes | Contract name. A missing or unknown name returns `-1121`. |
+
+**Response**
+
+| Field | Description |
+|---|---|
+| `positions` | Position list |
+
+Each position:
+
+| Field | Description |
+|---|---|
+| `symbol` | Contract name from the request |
+| `positionSide` | Position side |
+| `positionType` | `1` cross, `2` isolated |
+| `leverage` | Leverage |
+| `positionVolume` | Position size |
+| `canCloseVolume` | Size minus pending close size |
+| `openPrice` | Open price |
+| `avgPrice` | Average price |
+| `holdAmount` | Margin held |
+| `realizedAmount` | Realized profit |
+| `ctime` | Create time |
+| `mtime` | Update time |
+
+#### GET /fapi/v1/capital
+
+Funding and settlement flows for the signed user. Scenes included are settlement loss share, funding paid in, and funding paid out. The query always starts at the first page.
+
+**Request**
+
+| Name | Required | Description |
+|---|---|---|
+| `limit` | no | Page size. Omitted, `0`, or a value above 10000 is treated as 1000. |
+
+**Response**
+
+| Field | Description |
+|---|---|
+| `records` | Flow list |
+
+Each record:
+
+| Field | Description |
+|---|---|
+| `id` | Record id |
+| `fromUid` | Source user id |
+| `toUid` | Destination user id |
+| `fromType` | Source account type |
+| `toType` | Destination account type |
+| `amount` | Amount |
+| `time` | Create time, milliseconds |
+| `date` | Create date |
+| `scene` | Flow scene |
+| `contractId` | Position id of the related position |
+| `contractName` | Contract name of that position |
+
+## Withdraw
+
+These previous paths are not implemented:
+
+- `POST /sapi/v1/withdraw/apply`
+- `POST /sapi/v1/withdraw/query`
+
+The live withdrawal endpoint is the legacy one.
+
+### POST /api/withdraw
+
+There is no address, memo, or withdrawal-history field on this endpoint.
+
+**Request**
+
+Query parameters.
+
+| Name | Required | Description |
+|---|---|---|
+| `api_key` | yes | Caller API key |
+| `time` | yes | Timestamp |
+| `sign` | yes | Legacy signature |
+| `user_api_key` | yes | API key of the user who is withdrawing |
+| `withdraw_id` | yes | Withdrawal id |
+| `symbol` | yes | Asset. It must appear in `open_api_allow_deposit_withdraw_coin`. |
+| `pay_amount` | yes | Amount |
+| `fee` | yes | Fee |
+
+**Response**
+
+| Field | Description |
+|---|---|
+| `code` | `0` on success |
+| `msg` | `suc` on success |
+
+An asset that is not enabled returns `110035`. An unknown user returns `110020`. A failed withdrawal returns `110034`. An unexpected exception returns `100001`.
+
+## WebSocket
+
+URL: `wss://ws.sparkbit.io/kline-api/ws`
+
+Payloads are gzip-compressed. Use lowercase symbols, for example `btcusdt`.
+
+#### Ping
+
+**Request**
+
+The server sends `{"ping": 1535975085052}`. The client replies:
+
+| Field | Required | Description |
+|---|---|---|
+| `pong` | yes | The same timestamp as `ping` |
+
+**Response**
+
+The connection stays open. A missing reply can close the socket.
+
+#### Subscribe, unsubscribe, and history
+
+**Request**
+
+| Field | Required | Description |
+|---|---|---|
+| `event` | yes | `sub`, `unsub`, or `req` |
+| `params.channel` | yes | Channel name |
+| `params.cb_id` | no | Client callback id |
+| `params.endIdx` | no | History request. End candle index. |
+| `params.pageSize` | no | History request. Page size. |
+
+**Response**
+
+Depends on the channel.
+
+Depth, channel `market_{symbol}_depth_step0`:
+
+| Field | Description |
+|---|---|
+| `tick.asks` | Sell levels, `[price, quantity]` |
+| `tick.buys` | Buy levels, `[price, quantity]` |
+
+Trades, channel `market_{symbol}_trade_ticker`. Each item in `tick.data`:
+
+| Field | Description |
+|---|---|
+| `side` | Trade side |
+| `price` | Trade price |
+| `vol` | Base volume |
+| `amount` | Quote amount |
+
+Ticker, channel `market_{symbol}_ticker`:
+
+| Field | Description |
+|---|---|
+| `open` | 24h open |
+| `close` | 24h close |
+| `high` | 24h high |
+| `low` | 24h low |
+| `vol` | 24h base volume |
+| `amount` | 24h quote amount |
+| `rose` | 24h change ratio |
+
+Candles, channel `market_{symbol}_kline_{period}`. Period is `1min`, `5min`, `15min`, `30min`, `60min`, `1day`, `1week`, or `1month`.
+
+| Field | Description |
+|---|---|
+| `id` | Candle id |
+| `open` | Open price |
+| `close` | Close price |
+| `high` | High price |
+| `low` | Low price |
+| `vol` | Volume |
+
+## CoinGecko and CMC
+
+These futures endpoints do not use an API key.
+
+### GET /pub/contracts
+
+**Request**
+
+No API key. At most one call per second per IP. The next call inside that second returns `-1003`.
+
+| Name | Required | Description |
+|---|---|---|
+| `ticker_id` | no | One contract. An unknown id returns `-1121`. |
+
+**Response**
+
+Simulated contracts are omitted. A missing broker returns `-1204`.
+
+| Field | Description |
+|---|---|
+| `code` | `0` |
+| `msg` | Success message |
+| `data.contracts` | Contract list |
+
+Each contract:
+
+| Field | Description |
+|---|---|
+| `ticker_id` | Public ticker id |
+| `timestamp` | Last update, milliseconds |
+| `base_currency` | Base asset |
+| `quote_currency` | Quote asset |
+| `last_price` | Last price. `"0"` when no ticker is cached. |
+| `base_volume` | 24h base volume, size times contract multiplier |
+| `quote_volume` | 24h quote volume |
+| `bid` | Best bid, when the book has one |
+| `ask` | Best ask, when the book has one |
+| `high` | 24h high |
+| `low` | 24h low |
+| `product_type` | `Perpetual` |
+| `open_interest` | Open interest, plus a random offset between 1000 and 2000 |
+| `index_price` | Index price |
+| `contract_price` | Same value as `index_price` |
+| `contract_price_currency` | Quote value asset |
+| `contract_type` | `0` inverse, `1` linear |
+| `creation_timestamp` | `0` |
+| `expiry_timestamp` | `0` |
+| `funding_rate` | Current funding rate. `"0"` when none is cached. |
+| `next_funding_rate` | Next funding rate. `"0"` when none is cached. |
+| `next_funding_rate_timestamp` | Next funding time, milliseconds |
+| `open_maker_fee` | Open maker fee |
+| `open_taker_fee` | Open taker fee |
+| `close_maker_fee` | Close maker fee |
+| `close_taker_fee` | Close taker fee |
+
+### GET /pub/orderbook
+
+**Request**
+
+No API key. This endpoint does not apply the one-request-per-second check.
+
+| Name | Required | Description |
+|---|---|---|
+| `ticker_id` | yes | Public ticker id. Missing returns `-1102`. Unknown returns `-1121`. |
+
+**Response**
+
+A missing broker returns `-1204`.
+
+| Field | Description |
+|---|---|
+| `code` | `0` |
+| `msg` | Success message |
+| `data.timestamp` | Server time, milliseconds |
+| `data.orderbook.bids` | Up to 50 bid levels |
+| `data.orderbook.asks` | Up to 50 ask levels |
+
+Each level:
+
+| Field | Description |
+|---|---|
+| `price` | Price |
+| `size` | Quantity times the contract multiplier |
+
+## Errors
+
+`code` is a string. Read it from the host you called. The same number does not always mean the same thing on spot and futures.
+
+On `POST /fapi/v1/order`, a futures code is returned only when the order service key matches an entry below. Unmatched keys, including an illegal parameter and a `clientOrderId` longer than 32 characters, are returned as `-1000`.
+
+### Same meaning on both hosts
+
+| code | Message |
+|---|---|
+| `0` | Success. Some successful calls omit this field. |
+| `-1000` | An unknown error occurred while processing the request. |
+| `-1001` | Internal error; unable to process your request. Please try again. |
+| `-1002` | API key is required. |
+| `-1003` | Requests are too frequent. |
+| `-1004` | User does not exist. |
+| `-1006` | Unexpected response. Execution status is unknown. |
+| `-1007` | Backend timeout. Execution status is unknown. |
+| `-1014` | Unsupported order combination. |
+| `-1015` | Too many orders. |
+| `-1016` | Service is shutting down. |
+| `-1017` | `Content-Type` should be `application/json`. |
+| `-1020` | Operation is not supported. |
+| `-1021` | Timestamp is outside the receive window. |
+| `-1022` | Invalid signature. |
+| `-1023` | `X-CH-TS` is required. |
+| `-1024` | `X-CH-SIGN` is required. |
+| `-1100` | Illegal characters in the request. |
+| `-1101` | Too many parameters. |
+| `-1102` | A mandatory parameter is missing or malformed. |
+| `-1103` | Unknown parameter. |
+| `-1104` | Not all parameters were read. |
+| `-1105` | A parameter is empty. |
+| `-1106` | This parameter is not required. |
+| `-1111` | Precision exceeds the maximum for this asset. |
+| `-1112` | No working order for this symbol. Spot cancel returns this when the order id is not this user's. |
+| `-1116` | Invalid order type. |
+| `-1117` | Invalid side. |
+| `-1118` | Client order id is empty. |
+| `-1121` | Invalid symbol or contract. |
+| `-1136` | Quantity is below the minimum. |
+| `-1137` | Quantity is above the maximum. |
+| `-1138` | Price is outside the allowed range. |
+| `-1139` | Market orders are not supported. |
+| `-1140` | Position limit exceeded. |
+| `-1145` | This order status cannot be canceled. |
+| `-1146` | The contract is not open for trading. |
+| `-2013` | Order does not exist. |
+| `-2014` | API key format is invalid. |
+| `-2015` | Invalid API key, IP, or permission. |
+| `-2016` | Trading is frozen. |
+| `-2017` | Insufficient balance. |
+| `-2100` | Parameter error. |
+
+### Different meaning
+
+| code | Spot | Futures |
+|---|---|---|
+| `-1147` | Price or quantity precision exceeds the maximum. | Available balance is insufficient. |
+| `-2200` | Caller IP is not on the key allowlist. | Order submission failed. |
+
+### Futures only
+
+| code | Message |
+|---|---|
+| `-1148` | Total working order volume exceeds the limit. |
+| `-1149` | Quantity is below the minimum. |
+| `-1150` | Order amount is below the minimum. |
+| `-1151` | Quantity is above the maximum. |
+| `-1152` | Order amount is above the maximum. |
+| `-1153` | Market depth is insufficient. |
+| `-1154` | Price is outside the deviation range. |
+| `-1155` | Price precision is invalid. |
+| `-1156` | Leverage exceeds the limit. |
+| `-1157` | The position is locked. |
+| `-1158` | Close quantity exceeds the position. |
+| `-1159` | A reduce-only order is already working. |
+| `-1160` | Trading is frozen. |
+| `-1161` | A required order field is null. |
+| `-1162` | An order field is not numeric. |
+| `-1163` | Contract configuration is missing. |
+| `-1164` | Cancel failed. |
+| `-1165` | Quantity precision is invalid. |
+| `-1166` | Trigger order does not exist. |
+| `-1167` | Take-profit order failed. |
+| `-1168` | Stop-loss order failed. |
+| `-1169` | Close-sell take-profit trigger must be below the last price. |
+| `-1170` | Close-sell stop-loss trigger must be above the last price. |
+| `-1171` | Close-buy take-profit trigger must be above the last price. |
+| `-1172` | Close-buy stop-loss trigger must be below the last price. |
+| `-1173` | Single order quantity exceeds the limit. |
+| `-1174` | Take-profit trigger must be above the order price. |
+| `-1175` | Take-profit trigger must be above the best bid. |
+| `-1176` | Take-profit trigger must be above the best ask. |
+| `-1177` | Take-profit trigger must be below the order price. |
+| `-1178` | Take-profit trigger must be below the best bid. |
+| `-1179` | Take-profit trigger must be below the best ask. |
+| `-1180` | Stop-loss trigger must be above the order price. |
+| `-1181` | Stop-loss trigger must be above the best bid. |
+| `-1182` | Stop-loss trigger must be above the best ask. |
+| `-1183` | Stop-loss trigger must be below the order price. |
+| `-1184` | Stop-loss trigger must be below the best bid. |
+| `-1185` | Stop-loss trigger must be below the best ask. |
+| `-1186` | Close-buy stop trigger must be above the estimated liquidation price. |
+| `-1187` | Close-buy stop trigger must be below the estimated liquidation price. |
+| `-1188` | Estimated fill is too far from the last price. |
+| `-1189` | Estimated fill is below the liquidation price. |
+| `-1190` | Estimated fill is above the liquidation price. |
+| `-1191` | The counterparty position is too small to close. |
+| `-1192` | Position size is too small to close. |
+| `-1193` | Best market price is unavailable. |
+| `-1194` | Close price is below the liquidation price. |
+| `-1195` | Close price is above the liquidation price. |
+| `-1196` | Order does not exist. |
+| `-1197` | The order cannot be submitted. |
+| `-1198` | Contract quantity is above the maximum. |
+| `-1199` | Quantity is above the maximum. |
+| `-1200` | Contract quantity is below the minimum. |
+| `-1201` | Quantity is below the minimum. |
+| `-1202` | Order value is above the maximum. |
+| `-1203` | Order value is below the minimum. |
+| `-1204` | Broker does not exist. |
+| `-1205` | A lead trader cannot change the position model. |
+| `-1206` | This contract has an open position or an open order. |
+| `-1207` | Contract trading is not enabled for this user. |
+| `-1208` | This user has a position on this contract. |
+| `-1209` | This user has a working order on this contract. |
+| `-2201` | Contract configuration does not exist. |
+| `-2202` | User position does not exist. |
+| `-2203` | Leverage change failed. |
+
+### Futures gateway limits
+
+These are separate from the negative codes. The HTTP status is 200.
+
+| code | Message |
+|---|---|
+| `20001` | Current user frequency limit exceeded |
+| `20002` | Current IP frequency limit exceeded |
+| `20003` | Current user interface frequency limit exceeded |
+| `20004` | Current IP interface frequency limit exceeded |
+
+## FAQ
+
+**How far can the timestamp be from the server?**
+
+The server accepts a timestamp that is at most 1000 milliseconds in the future. Spot rejects anything older than 5000 milliseconds. Futures uses the same 5000 millisecond default, and honors `recvWindow` when the client sends it.
+
+`X-CH-TS` **is reported empty.**
+
+Send the header on every signed request. Check the header before the call leaves the client.
+
+**The signature is rejected (**`-1022`**).**
+
+Compare the exact preimage:
+
+```text
+1588591856950GET/sapi/v1/account
+1588591856950POST/sapi/v1/order{"symbol":"BTCUSDT","price":"9300","volume":"1","side":"BUY","type":"LIMIT"}
 ```
-|Virtual Currency Number|xxx-cny|xxx-btc|xxx-usdt|
-|------------|--------|----------|----------|
-|bcc|	bcccny|	bccbtc|	bccusdt|
-|btc|	btccny|	-|	btcusdt|
-|etc|	etccny|	etcbtc|	etcusdt|
-|eth|	ethcny|	ethbtc|	ethusdt|
-|ltc|	ltccny|	ltcbtc|	ltcusdt|
 
+The method is uppercase. A query string is included with a leading `?`. The POST body is the raw JSON, with the same characters that were signed. The signature is lowercase hex HMAC-SHA256, not Base64.
 
+**What does** `-1017` **mean?**
 
+Send `Content-Type: application/json`.
 
+**Is there a per-second limit?**
 
----
-### <span id="10">Acquisition of Trading Records</span>
+Spot signed controllers do not enforce the old weight table. Futures uses the 3000/30s user limit and the 3000/30s IP limit described above. `/pub/contracts` allows one request per second per IP.
 
-1. Interface address:/open/api/get_trades
-2. Interface specification:(get Request) to obtain market transaction records
+**Does a rate-limit response block the IP?**
 
-* This interface does not perform signature verification
+No. The window expires and the counter resets. There is no escalating ban.
 
-|parameter|	Fill in type|	Explain|
-|------------|--------|-----------------------------|
-|symbol|	Must fill|	Market mark，bchbtc，See below for details|
+**Why does the WebSocket disconnect?**
 
-Return value:
+Reply to `ping` with `pong` using the same timestamp, and reconnect when the socket closes.
 
-|field|	Example|	explain|
-|------------|--------|---------------|
-|code|	0	| 
-|msg|	"suc"|	code>0fail|
-|data|	as follows：|
-```
-[
-        {
-            "amount": 0.55,//volume
-            "price": 0.18519949,//Transaction price
-            "id": 447121,
-            "type": "buy"//Businesstype，Buy asbuy，buysell
-        },
-        {
-            "amount": 16.45,
-            "price": 0.18335468,
-            "id": 447120,
-            "type": "buy"
-        },
-        {
-            "amount": 2,
-            "price": 0.18335468,
-            "id": 447119,
-            "type": "buy"
-        },
-        {
-            "amount": 2.92,
-            "price": 0.183324003,
-            "id": 447118,
-            "type": "sell"
-        }
-]
-```
-|Virtual Currency Number|xxx-cny|xxx-btc|xxx-usdt|
-|------------|--------|-----------|----------|
-|bch|	bcccny|	bchbtc|	bchusdt|
-|btc|	btccny|	-|	btcusdt|
-|etc|	etccny|	etcbtc|	etcusdt|
-|eth|	ethcny|	ethbtc|	ethusdt|
-|ltc|	ltccny|	ltcbtc|	ltcusdt|
+**How do I list symbols?**
 
+`GET /sapi/v1/symbols` for spot. `GET /fapi/v1/contracts` for futures.
 
+**How many orders can one batch contain?**
 
+Spot `batchOrders` and `batchCancel` allow 8 orders for a normal user . The old figure of 10 is not the current limit.
 
+**What is** `newClientOrderId`**?**
 
+On spot it is echoed by `POST /sapi/v1/order` and is not stored on the order. Query and cancel that order with `orderId`. On futures, `clientOrderId` is stored, must be at most 32 characters, and can be used with `GET /fapi/v1/order` and `POST /fapi/v1/cancel`.
 
----
-###  <span id="11">Get the latest transaction price of each pair of currencies</span>
+**How do I read the last price?**
 
+Spot `GET /sapi/v1/ticker` returns it in `last`.
 
-1. Interface address:/open/api/market
-2. Interface specification:(getRequest) Get the latest transaction price of each pair of currencies
+## Signing example
 
-|parameter|	Fill in type|	Explain|
-|------------|--------|-----------------------------|
-|api_key|	Must fill|	api_key|
-|time|	Must fill|	time stamp|
-|sign|	Must fill|	autograph|
-
-Return value:
-
-|field|	Example|	explain|
-|------------|--------|---------------|
-|code|	0|	 
-|msg|	"suc"|	code>0fail|
-|data|	{"btcusdt":15000,"ethusdt":800}|
-
-|Virtual Currency Number|xxx-cny|xxx-btc|xxx-usdt|
-|------------|--------|----------|----------|
-|btc|	btccny|	-|	btcusdt|
-|eth|	ethcny|	ethbtc|	ethusdt|
-|ltc|	ltccny|	ltcbtc|	ltcusdt|
-|bcc|	bcccny|	bccbtc|	bccusdt|
-|etc|	etccny|	etcbtc|	etcusdt|
-
-
----
-###  <span id="12">Search the depth of buying and selling</span>
-
-
-1. Interface address:/open/api/market_dept
-2. Interface specification:(getrequest)Search the depth of buying and selling
-
-* This interface does not perform signature verification
-
-|parameter|	Fill in type|	Explain|
-|------------|--------|-----------------------------|
-|symbol	|Must fill|	Market mark，ethbtc，See below for details|
-|type|	Must fill|	Depth type，step0, step1, step2（Merger depth0-2）；step0time，The highest accuracy|
-
-Return value:
-
-|field|	Example|	explain|
-|------------|--------|---------------|
-|code|	0|	 
-|msg|	"suc"|	code>0fail|
-|data|	as follows：|
-```
-{  
-    "tick":{
-        "asks":[//Selling
-            {22112.22,0.9332},
-            {22112.21,0.2},
-            {22112.21,0.2},
-            {22112.21,0.2},
-            {22112.21,0.2},
-        ],
-        "bids":[//Bid
-            {22111.22,0.9332},
-            {22111.21,0.2},
-            {22112.21,0.2},
-            {22112.21,0.2},
-            {22112.21,0.2},
-        ]
+```java
+private String preHash(String timestamp, String method, String requestPath, String queryString, String body) {
+    StringBuilder preHash = new StringBuilder();
+    preHash.append(timestamp);
+    preHash.append(method.toUpperCase());
+    preHash.append(requestPath);
+    if (queryString != null && !queryString.isEmpty()) {
+        preHash.append("?").append(queryString);
     }
-}
-```
-
-
-
-
----
-### <span id="13">Batch order，Simultaneous bulk withdrawal of designated orders</span>
-
-
-1. Interface address:/open/api/mass_replace
-2. Interface specification:(postrequest)Place orders in batches and withdraw designated orders in batches
-
-* mass_placeIt's a batch of limited price orders that need to be sent to the system, up to 100 at a time
-* mass_cancelIt's a batch of orders that need to be withdrawn, up to 100 at a time
-
-|parameter|	Fill in type|	Explain|
-|------------|--------|--------------------------------------|
-|api_key|	Must fill|	api_key|
-|time|	Must fill|	time stamp|
-|sign|	Must fill|	autograph|
-|symbol|	Must fill|	currency ，example btcusdt|
-|mass_cancel|	Selective filling|	[1234,234....] Withdrawal parameters，Orderid|
-|mass_place|	Selective filling|	[{side:"BUY",type:"1",volume:"0.01",price:"6400",fee_is_user_exchange_coin:"0"}, {}, …]<br>Meaning：<br>symbol:currency，example btcusdt<br>mass_place:Order parameter。side：direction（Direction of businessBUY、SELL），<br>--------------------------------type：type（1:limit order、2:market order）<br>--------------------------------volume：Purchase quantity（Polysemy，Multiplex field） type=1:Represents the quantity of sales and purchasestype=2:Buy means the total price，Selling represents the total number<br>--------------------------------price：Authorized unit price：type=2：No need for this parameter<br>--------------------------------fee_is_user_exchange_coin：(Redundant fields) When the exchange has a platform currency，This parameter indicates whether to use platform currency to pay handling fee, 0 no, 1 yes.|
-
-Return value:
-
-|field|	Example|	explain|
-|------------|--------|---------------|
-|code|	0|	 
-|msg|	"suc"|	code>0fail|
-|data|	"mass_place": [{"order_id":"1234","code":"0", "msg":"suc"}，...]<br>"mass_cancel": [{"order_id":"1234","code":"0", "msg":"suc"}，.......]|Order return：Orderid，Status code，Success or Failure Information。<br>Withdrawal of returns：Orderid，Status code，c<br>0Express success。|
-
-
-
----
-### <span id="27">Place orders in batches and withdraw designated orders in batches - V2</span>
-
-1. Interface address:/open/api/mass_replaceV2
-2. Interface specification:(postrequest)Place orders in batches and withdraw designated orders in batches
-
-* mass_placeIt's a batch of limited price orders that need to be sent to the system, up to 1000 at a time
-* mass_cancelIt's a batch of orders that need to be withdrawn, up to 1000 at a time
-
-|parameter|	Fill in type|	Explain|
-|------------|--------|--------------------------------------|
-|api_key|	Must fill|	api_key|
-|time|	Must fill|	time stamp|
-|sign|	Must fill|	autograph|
-|symbol|	Must fill|	currency ，example btcusdt|
-|mass_cancel|	Selective filling|	[1234,234....] Withdrawal parameters，Orderid|
-|mass_place|	Selective filling|	[{side:"BUY",type:"1",volume:"0.01",price:"6400",fee_is_user_exchange_coin:"0"}, {}, …]<br>Meaning：<br>symbol:currency，example btcusdt<br>mass_place:Order parameter。side：direction（Direction of businessBUY、SELL），<br>--------------------------------type：type（1:limit order、2:market order）<br>--------------------------------volume：Purchase quantity（Polysemy，Multiplex field） type=1:Represents the quantity of sales and purchasestype=2:Buy means the total price，Selling represents the total number<br>--------------------------------price：Authorized unit price：type=2：No need for this parameter<br>--------------------------------fee_is_user_exchange_coin：(Redundant fields) When the exchange has a platform currency，This parameter indicates whether to use platform currency to pay handling fee, 0 no, 1 yes.|
-
-Return value:
-
-|field|	Example|	explain|
-|------------|--------|---------------|
-|code|	0|	 
-|msg|	"suc"|	code>0fail|
-|data|	"mass_place": [{"msg": "Success","code": "0","order_id": [504,505]},{"msg": "Order cancellation failed","code": "8","order_id": [504,505]}]<br>"mass_cancel": [{"msg": "Success","code": "0","order_id": [572,573,574,626,629]}]|Order return：Orderid，Status code，Success or Failure Information。<br>Withdrawal of returns：Orderid，Status code，c<br>0Express success。|
-
-
----
-### <span id="14">Get the current delegation</span>
-
-
-1. Interface address:/open/api/v2/new_order
-2. Interface specification:(getrequest)Get the current delegation（Including uncompleted and ongoing commissions）
-
-* Old interface /open/api/new_order It is still reserved, but not recommended
-
-* v2Version change: Remove the tradeList transaction record from the result return value to improve efficiency;If you need transaction information for a single order, you can use /open/api/order_info interface and check it
-
-|parameter|	Fill in type|	Explain|
-|------------|--------|--------------------------------------|
-|symbo|l	Must fill|	Market mark，btcusdt，See below for details|
-|pageSize|	Selective filling|	Page size|
-|page|	Selective filling|	Page number|
-|api_key|	Must fill|	api_key|
-|time|	Must fill|	time stamp|
-|sign|	Must fill|	autograph|
-
-Return value:
-
-|field|	Example|	explain|
-|------------|--------|---------------|
-|code|	0|	 
-|msg|	"suc"|	code>0fail|
-|data|	as follows:|Order status(status)Explain：<br>INIT(0,"Initial order，No deal has not entered the handicap"),<br>NEW_(1,"New order，Unfinished business enters the market"),<br>FILLED(2,"Full deal"),<br>PART_FILLED(3,"Partial transaction"),<br>CANCELED(4,"Withdrawal of documents"),<br>PENDING_CANCEL(5,"Withdrawal of order"),<br>EXPIRED(6,"Abnormal order");|
-```
-{
-    "count":10,
-    "resultList":[
-        {
-            "side":"BUY",
-            "total_price":"0.10000000",
-            "created_at":1510993841000,
-            "avg_price":"0.10000000",
-            "countCoin":"btc",
-            "source":1,
-            "type":1,
-            "side_msg":"Purchase",
-            "volume":"1.000",
-            "price":"0.10000000",
-            "source_msg":"WEB",
-            "status_msg":"Full deal",
-            "deal_volume":"1.00000000",
-            "id":424,
-            "remain_volume":"0.00000000",
-            "baseCoin":"eth",
-            "status":2
-        },
-        {
-            "side":"SELL",
-            "total_price":"0.09900000",
-            "created_at":1510993715000,
-            "avg_price":"0.10000000",
-            "countCoin":"btc",
-            "source":1,
-            "type":1,
-            "side_msg":"Sell out",
-            "volume":"1.000",
-            "price":"0.09900000",
-            "source_msg":"WEB",
-            "status_msg":"Full deal",
-            "deal_volume":"1.00000000",
-            "id":423,
-            "remain_volume":"0.00000000",
-            "baseCoin":"eth",
-            "status":2
-        }
-    ]
-}
-```
-|Virtual Currency Number|xxx-cny|xxx-btc|xxx-usdt|
-|------------|--------|----------|----------|
-|btc|	btccny|	-|	btcusdt|
-|eth|	ethcny|	ethbtc|	ethusdt|
-|ltc|	ltccny|	ltcbtc|	ltcusdt|
-|bcc|	bcccny|	bccbtc|	bccusdt|
-|etc|	etccny|	etcbtc|	etcusdt|
-|usdt|	usdtcny|	-|	-/web/new_order-Get the current delegate|
-
-
-
----
-###  <span id="15">Obtain order details</span>
-
-1. Interface address:/open/api/order_info
-2. Interface specification:(getrequest)Obtain order details
-
-|parameter|	Fill in type|	Explain|
-|------------|--------|--------------------------------------|
-|order_id|	Must fill|	Order ID|
-|symbol|	Must fill|	Market mark，ethbtc，See below for details|
-|api_key|	Must fill|	api_key|
-|time|	Must fill|	time stamp|
-|sign|	Must fill|	autograph|
-
-Return value:
-
-|field|	Example|	explain|
-|------------|--------|---------------|
-|code|	0|	 
-|msg|	"suc"|	code>0fail|
-|data|	as follows:|
-```
-{
-    "order_info":{
-        "id":343,
-        "side":"sell",
-        "side_msg":"Sell out",
-        "created_at":"09-22 12:22",
-        "price":222.33,
-        "volume":222.33,
-        "deal_volume":222.33,
-        "total_price":222.33,
-        "fee":222.33,
-        "avg_price":222.33}
+    if (body != null && !body.isEmpty()) {
+        preHash.append(body);
     }
-    "trade_list":[
-        {
-            "id":343,
-            "created_at":"09-22 12:22",
-            "price":222.33,
-            "volume":222.33,
-            "deal_price":222.33,
-            "fee":222.33
-        },
-        {
-            "id":345,
-            "created_at":"09-22 12:22",
-            "price":222.33,
-            "volume":222.33,
-            "deal_price":222.33,
-            "fee":222.33
-        }
-    ]
+    return preHash.toString();
 }
 ```
 
+Sign `preHash` with HMAC-SHA256 and the API secret, then hex-encode the digest in lowercase.
 
+Spot order request:
 
+```text
+POST https://openapi.sparkbit.io/sapi/v1/order
+X-CH-APIKEY: <api key>
+X-CH-TS: 1596543296058
+X-CH-SIGN: <hex signature>
+Content-Type: application/json
 
-
-
----
-### <span id="17">All Transaction Pairs and Accuracy Supported by Query System</span>
-
-
-1. Interface address:/open/api/common/symbols
-2. Interface specification:(get request) query all transaction pairs and accuracy supported by the system
-
-* Parameter: None
-
-Return value:
-
-|field|	Example|	explain|
-|------------|--------|---------------|
-|code|	0|	 
-|msg|	"suc"|	code>0fail|
-|data|	as follows：|symbol Transaction pairs<br>base_coin Base currency<br>count_coin Money of Account<br>price_precision Price Precision Number（0 is a single digit）<br>amount_precision Quantitative precision digits (0 is a single digit)|
-```
-{
-"code": "0",
-"msg": "suc",
-"data": [
-{
-"symbol": "ethbtc",
-"count_coin": "btc",
-"amount_precision": 3,
-"base_coin": "eth",
-"price_precision": 8
-},
-{
-"symbol": "ltcbtc",
-"count_coin": "btc",
-"amount_precision": 2,
-"base_coin": "ltc",
-"price_precision": 8
-},
-{
-"symbol": "bchbtc",
-"count_coin": "btc",
-"amount_precision": 3,
-"base_coin": "bch",
-"price_precision": 8
-},
-{
-"symbol": "etcbtc",
-"count_coin": "btc",
-"amount_precision": 2,
-"base_coin": "etc",
-"price_precision": 8
-},
-{
-"symbol": "ltceth",
-"count_coin": "eth",
-"amount_precision": 2,
-"base_coin": "ltc",
-"price_precision": 8
-},
-{
-"symbol": "etceth",
-"count_coin": "eth",
-"amount_precision": 2,
-"base_coin": "etc",
-"price_precision": 8
-}
-]
-}
+{"symbol":"BTCUSDT","volume":"1","side":"BUY","type":"LIMIT","price":"10000"}
 ```
 
+`recvWindow` in that body has no effect on spot. Futures order placement uses the same headers and algorithm, with path `/fapi/v1/order` and a futures body (`contractName`, `open`, and the other futures fields).
 
----
-###  <span id="18">Get user assets and recharge records</span>
-
-
-1. Interface address:/open/api/user_balance_info
-2. Interface Description:(postRequest) Get user assets and recharge records
-
-|parameter|	Fill in type|	Explain|
-|------------|--------|--------------------------------------|
-|uid|	Selective filling|	useruid（useruid,mobile_number,emailOne of the three must be filled in）|
-|mobile_number|	Selective filling|	Inquiry user number, mobile phone number or mailbox|
-|email|	Selective filling|	email|
-|api_key|	Must fill|	api_key|
-|time|	Must fill|	time stamp|
-|sign|	Must fill|	autograph|
-
-Return value:
-
-|field|	Example|	explain|
-|------------|--------|--------------------------------------------|
-|code|	0|“0” - > Success<br>“100004” ->Illegal parameters<br>“100005” -> Signature error<br>“100007” -> illegalIP<br>"110032" -> Users do not have query privileges<br>“110020” -> The user to query does not exist|
-|msg|	"suc"|	code>0fail|
-|data|	as follows：|balance_info Asset information in various currencies<br>deposit_list Filling Pipeline Information|
-```
-{
-"balance_info":[
-    {
-        "symbol":"BTC",
-        "balance":124.12
-    },...
-],
-"deposit_list":[
-    {
-        "uid":17203,
-        "symbol":"BTC",
-        "fee":0.00005,
-        "amount":12.02,
-        "created_at":"2018-11-14 15:37:51"
-    },...
-]
-}
-```
-
-
----
-###  <span id="19">Subscription - K Line Market</span>
-
-* request:
-```
-{"event":"sub","params":{"channel":"market_$base$quote_kline_[1min/5min/15min/30min/60min/1day/1week/1month]","cb_id":"custom"}}
-```
-* Return to subscription status once:
-```
-{"event_rep":"subed","channel":"market_$base$quote_kline_[1min/5min/15min/30min/60min/1day/1week/1month]","cb_id":"Please Return by the Way You Came","ts":1506584998239,"status":"ok"}
-```
-* Continue to return subscription messages:
-```
-{
-    "channel":"market_$base$quote_kline_[1min/5min/15min/30min/60min/1day/1week/1month]",//Subscription transactions versus market$base$quoteExpressbtckrwetc.
-
-    "ts":1506584998239,//Request time
-    "tick":{
-        "id":1506602880,//Time scale starting value
-        "amount":123.1221,//A turnover
-        "vol":1212.12211,//Trading volume
-        "open":2233.22,//Opening price
-        "close":1221.11,//Closing price
-        "high":22322.22,//Highest price
-        "low":2321.22//Minimum price
-    }
-}
-```
-
-
----
-### <span id="20">Subscription - market quotations in the last 24 hours</span>
-
-
-* request:
-```
-{"event":"sub","params":{"channel":"market_$base$quote_ticker","cb_id":"custom"}}
-```
-* Return to subscription status once:
-```
-{"event_rep":"subed","channel":"market_$base$quote_ticker","cb_id":"Please Return by the Way You Came","ts":1506584998239,"status":"ok","lower_frame":"0"} // lower_frame: 0 No coin pair off the shelf、 1 Coin pair
-
-```
-* Continue to return subscription messages:
-```
-{
-    "channel":"market_$base$quote_ticker",//Subscription transactions versus market$base$quoteExpress btckrw etc.
-    "ts":1506584998239,//Request time
-    "tick":{
-        "id":1506584998,//Redundancy, no practical significance, timestamp
-        "amount":123.1221,//A turnover
-        "vol":1212.12211,//Trading volume
-        "open":2233.22,//Opening price
-        "close":1221.11,//Closing price
-        "high":22322.22,//Highest price
-        "low":2321.22,//Minimum price
-        "rose":-0.2922,//Gain
-        "ts":1506584998239,//Data generation time
-        "lower_frame":"0"
-    }
-}
-```
-
-
----
-###  <span id="21">Subscription - Deep Port (High Frequency)</span>
-
-
-* request:
-```
-{"event":"sub","params":{"channel":"market_$base$quote_depth_step[0-2]","cb_id":"custom","asks":150,"bids":150}}
-```
-* Return to subscription status once:
-```
-{"event_rep":"subed","channel":"market_$base$quote_depth_step[0-2]","cb_id":"Please Return by the Way You Came","asks":150,"bids":150,"ts":1506584998239,"status":"ok"}
-```
-
-* Note: The first successful subscription will immediately return a full amount of data, and the server will regularly push a full amount of data to the front-end to avoid data problems
-
-* Full quantity: the front end directly replaces the original disk outlet
-```
-{
-    "channel":"market_$base$quote_depth_step[0-2]",//$base$quoteExpressbtckrwetc.,Depth has three dimensions，0、1、2
-    "ts":1506584998239,//Request time
-    "tick":{
-        "asks":[//Selling
-            [22112.22,0.9332],
-            [22112.21,0.2],
-        ],
-        "buys":[//Bid
-            [22111.22,0.9332],
-            [22111.21,0.2],
-        ]
-    }
-}
-```
-
-* Note: The front end of incremental inventory information only needs to replace the quantity corresponding to the price， volume=Delete at 0 o'clock， priceWith the original opening of a price segment price Equal-time updatevolume,  Direct addition of new price
-
-* Direct addition of new price
-```
-{
-    "channel":"market_$base$quote_depth_step[0-2]",//$base$quoteExpressbtckrwetc.,Depth has 3 dimensions，0、1、2
-    "ts":1506584998239,//Request time
-    "tick":{
-        "side": "asks", Trading Direction  asks：Selling  buys: Bid  
-        "price" : 133.55,  A price segment corresponding to the opening
-        "volume" : 44.22   Quantity corresponding to price segment
-    }
-}
-```
-
-
----
-###  <span id="22">Subscription - Deep Port</span>
-
-* request:
-```
-{"event":"sub","params":{"channel":"market_$base$quote_depth_step[0-2]","cb_id":"custom","asks":150,"bids":150}}
-```
-* Return to subscription status once:
-```
-{"event_rep":"subed","channel":"market_$base$quote_depth_step[0-2]","cb_id":"Please Return by the Way You Came","asks":150,"bids":150,"ts":1506584998239,"status":"ok"}
-```
-* Continue to return subscription messages:
-```
-{
-    "channel":"market_$base$quote_depth_step[0-2]",//$base$quoteRepresents btckrw, etc.,Depth has 3 dimensions，0、1、2
-    "ts":1506584998239,//Request time
-    "tick":{
-        "asks":[//Selling
-            [22112.22,0.9332],
-            [22112.21,0.2]
-        ],
-        "buys":[//Bid
-            [22111.22,0.9332],
-            [22111.21,0.2]
-        ]
-    }
-}
-```
-
----
-### <span id="23">Subscription-Real-time Transaction Information </span>
-
-* request:
-```
-{"event":"sub","params":{"channel":"market_$base$quote_trade_ticker","cb_id":"custom"}}
-```
-* Return to subscription status once:
-```
-{"event_rep":"subed","channel":"market_$base$quote_trade_ticker","cb_id":"Please Return by the Way You Came","ts":1506584998239,"status":"ok"}
-```
-* Continue to return subscription messages:
-```
-{
-    "channel":"market_$base$quote_trade_ticker",//Subscription transactions versus market$base$quoteExpressbtckrwetc.
-    "ts":1506584998239,//Request time
-    "tick":{
-        "id":12121,//dataThe biggest deal ID
-        "ts":1506584998239,//dataThe biggest deal
-        "data":[
-            {
-                "id":12121,//transaction ID
-                "side":"buy",//Direction of business buy,sell
-                "price":32.233,//Unit Price
-                "vol":232,//Number
-                "amount":323,//Total
-                "ts":1506584998239,//Data generation time
-                "ds":'2017-09-10 23:12:21'
-            },
-            {
-                "id":12120,//Transaction ID
-                "side":"buy",//Direction of business buy,sell
-                "price":32.233,//Unit Price
-                "vol":232,//Number
-                "amount":323,//Total
-                "ts":1506584998239,//Data generation time
-                "ds":'2017-09-10 23:12:21'
-            }
-        ]
-    }
-}
-```
-
-
-
----
-### <span id="24">Request-K Line History Data</span>
-
-* Increase request parameters endIdx，pageSize（Up to 300, default 300 data）,If endIdx is empty, the last 300 historical data are returned
-
-* request:
-```
-{"event":"req","params":{"channel":"market_$base$quote_kline_[1min/5min/15min/30min/60min/1day/1week/1month]","cb_id":"custom","since":"1506602880"}}//since The default is to return the latest 300, a return value greater than since for up to 1 hours of data, since has strong check, not earlier than the current 1 hours to 59 since```
-* Return a historical data:
-```
-```
-{
-    "event_rep":"rep","channel":"market_$base$quote_kline_[1min/5min/15min/30min/60min/1day/1week/1month]","cb_id":"Please Return by the Way You Came",
-    "since":"1506602880",//since Return the latest 300 items by default, return the maximum 1 hour data larger than since when it has value, and since has strong check, not earlier than the current 1 hour.
-    "ts":1506584998239,//Request time
-    "data":[//300 article
-        {
-            "id":1506602880,//Time scale starting value
-            "amount":123.1221,//A turnover
-            "vol":1212.12211,//Trading volume
-            "open":2233.22,//Opening price
-            "close":1221.11,//Closing price
-            "high":22322.22,//Highest price
-            "low":2321.22//Minimum price
-        },
-        {
-            "id":1506602880,//Time scale starting value
-            "amount":123.1221,//A turnover
-            "vol":1212.12211,//Trading volume
-            "open":2233.22,//Opening price
-            "close":1221.11,//Closing price
-            "high":22322.22,//Highest price
-            "low":2321.22//Minimum price
-        }
-    ]
-}
-```
-
-
-
----
-### <span id="25">Request-transaction history data </span>
-
-* request:
-```
-{"event":"req","params":{"channel":"market_$base$quote_trade_ticker","cb_id":"custom","top":200}}
-```
-* Direct return of transaction information:
-```
-{
-    "event_rep":"rep","channel":"market_$base$quote_trade_ticker","cb_id":"Please Return by the Way You Came","ts":1506584998239,"status":"ok",
-    "top":200,//Maximum support 200
-    "data":[
-        {
-            "id":12121,//Transaction ID
-            "side":"buy",//Direction of businessbuy,sell
-            "price":32.233,//Unit Price
-            "vol":232,//Number
-            "amount":323,//Total
-            "ts":1506584998239//Data generation time
-        },
-        {
-            "id":12120,//Transaction ID
-            "side":"buy",//Direction of business buy,sell
-            "price":32.233,//Unit Price
-            "vol":232,//Number
-            "amount":323,//Total
-            "ts":1506584998239,//Data generation time
-            "ds":'2017-09-10 23:12:21'
-        }
-    ]
-}
-```
-
-
----
-### <span id="26">Request - 24 Market Data on Home Page-</span>
-
-* Request mode:
-```
-{"event":"req","params":{"channel":"review"}}
-```
-* Return an example of data:
-```
-{
-   event_rep: "rep",
-   channel: "review",
-   data: {
-          bchbtc:  {amount: "115.968833484"close: "0.07956"high: "0.086323"low: "0.079251"open: "0.086323"rose: "-0.07834528"vol: "1393.247"}
-          bchusdt: {amount: "416316.164145661", close: "513.56", high: "556.42", low: "510.85", open: "555.71", …}
-          btcusdt: {amount: "999341.34124", close: "6450.18", high: "6486.39", low: "6359.63", open: "6435.79", …}
-   }
-}
-```
-
----
-## <span id="ws-api-java">ws-api Demo (java) </span>
-
-
-```
-
-package test;
-
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.net.URI;
-import java.nio.ByteBuffer;
-import java.nio.CharBuffer;
-import java.nio.charset.Charset;
-import java.nio.charset.CharsetDecoder;
-import java.security.cert.CertificateException;
-import java.security.cert.X509Certificate;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.zip.GZIPInputStream;
-
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
-
-import org.java_websocket.client.DefaultSSLWebSocketClientFactory;
-import org.java_websocket.client.WebSocketClient;
-import org.java_websocket.drafts.Draft;
-import org.java_websocket.drafts.Draft_17;
-import org.java_websocket.handshake.ServerHandshake;
-
-/**
- * @author Squid DateTime:November 22, 2018, 9:25:20 PM 
- * Suggested use websocket client Edition 
- * <dependency> 
- * <groupId>org.java-websocket</groupId> 
- * <artifactId>Java-WebSocket</artifactId> 
- * <version>1.3.0</version> 
- * </dependency> 
- *
- */
-public class WsTest {
-
-    public static void main(String[] args) {
-        try {
-//wsurl 
-            String url = "wss://ws.sparkbit.io/kline-api/ws";
-//Historical data request parameters 
-            String reqParam = "{"event":"req","params":{"channel":"market_btcusdt_trade_ticker","cb_id":"btcusdt","top":150}}";
-//Subscription parameters 
-            String subParam = "{"event":"sub","params":{"channel":"market_btcusdt_trade_ticker","cb_id":"btcusdt","top":150}}";
-
-//Initialization request history data 
-            WebSocketUtils wsc = WebSocketUtils.executeWebSocket(url, reqParam);
-
-//Subscribe to real-time data 
-            wsc.send(subParam);
-
-//Thread does not end, waiting for new messages，www.sparkbit.io Generally, a new deal will return in about a minute
-            while (true) {
-                Thread.sleep(1000);
-            }
-
-        }catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
-    static class WebSocketUtils extends WebSocketClient {
-        private static WebSocketUtils wsclient = null;
-        private String msg = "";
-
-        public WebSocketUtils(URI serverURI) {
-            super(serverURI);
-        }
-
-        public WebSocketUtils(URI serverUri, Draft draft) {
-            super(serverUri, draft);
-        }
-
-        public WebSocketUtils(URI serverUri, Map<String, String> headers, int connecttimeout) {
-            super(serverUri, new Draft_17(), headers, connecttimeout);
-        }
-
-        @Override
-        public void onOpen(ServerHandshake serverHandshake) {
-            System.out.println("Links have been established");
-
-        }
-
-        @Override
-        public void onMessage(String s) {
-            System.out.println("Receive a string message");
-        }
-
-        @Override
-        public void onClose(int i, String s, boolean b) {
-            System.out.println("Link closed");
-        }
-
-        @Override
-        public void onError(Exception e) {
-            System.out.println("Wrong report");
-        }
-
-        @Override
-        public void onMessage(ByteBuffer socketBuffer) {
-            try {
-                String marketStr = byteBufferToString(socketBuffer);
-                String market = uncompress(marketStr).toLowerCase();
-                if (market.contains("ping")) {
-                    System.out.println("Receive messageping："+market);
-                    String tmp = market.replace("ping", "pong");
-                    wsclient.send(market.replace("ping", "pong"));
-                } else {
-                    msg = market;
-                    System.out.println("Receive message："+msg);
-                }
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
-        }
-
-        public static Map<String, String> getWebSocketHeaders() throws IOException {
-            Map<String, String> headers = new HashMap<String, String>();
-            return headers;
-        }
-
-        private static void trustAllHosts(WebSocketUtils appClient) {
-            TrustManager[] trustAllCerts = new TrustManager[] { new X509TrustManager() {
-                public java.security.cert.X509Certificate[] getAcceptedIssuers() {
-                    return new java.security.cert.X509Certificate[] {};
-                }
-
-                public void checkClientTrusted(X509Certificate[] chain, String authType) throws CertificateException {
-                }
-
-                public void checkServerTrusted(X509Certificate[] chain, String authType) throws CertificateException {
-                }
-            } };
-
-            try {
-                SSLContext sc = SSLContext.getInstance("TLS");
-                sc.init(null, trustAllCerts, new java.security.SecureRandom());
-                appClient.setWebSocketFactory(new DefaultSSLWebSocketClientFactory(sc));
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
-
-        public static WebSocketUtils executeWebSocket(String url,String sendMsg) throws Exception {
-            wsclient = new WebSocketUtils(new URI(url), getWebSocketHeaders(), 1000);
-            trustAllHosts(wsclient);
-            wsclient.connectBlocking();
-            wsclient.send(sendMsg);
-            return wsclient;
-        }
-
-        // buffer turn String 
-        public String byteBufferToString(ByteBuffer buffer) {
-            CharBuffer charBuffer = null;
-            try {
-                Charset charset = Charset.forName("ISO-8859-1");
-                CharsetDecoder decoder = charset.newDecoder();
-                charBuffer = decoder.decode(buffer);
-                buffer.flip();
-                return charBuffer.toString();
-            } catch (Exception ex) {
-                ex.printStackTrace();
-                return null;
-            }
-        }
-
-        // decompression 
-        public String uncompress(String str) throws IOException {
-            if (str == null || str.length() == 0) {
-                return str;
-            }
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            ByteArrayInputStream in = new ByteArrayInputStream(str.getBytes("ISO-8859-1"));
-            GZIPInputStream gunzip = new GZIPInputStream(in);
-            byte[] buffer = new byte[256];
-            int n;
-            while ((n = gunzip.read(buffer)) >= 0) {
-                out.write(buffer, 0, n);
-            }
-            return out.toString();
-        }
-
-    }
-}
-
-```
+A reference implementation is published at https://github.com/exchange2021.
